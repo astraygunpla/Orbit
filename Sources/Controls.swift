@@ -32,22 +32,25 @@ struct CandySeparator: View {
 }
 struct CandyField: ViewModifier {
     @Environment(\.candy) private var c
+    @Environment(\.accessibilityReduceMotion) private var reduce
     var focused: Bool
+    var invalid = false
+    var light: Color { invalid ? c.danger : c.lamp }
     func body(content: Content) -> some View {
         let shape = RoundedRectangle(cornerRadius: 10)
         return content.background {
             shape.fill(.black.opacity(c.dark ? 0.34 : 0.052))
-            if focused {
+            if focused || invalid {
                 shape.fill(
                     EllipticalGradient(
-                        colors: [c.lamp.opacity(0.30), c.lamp.opacity(0.07), .clear], center: .bottom))
+                        colors: [light.opacity(0.30), light.opacity(0.07), .clear], center: .bottom))
             }
         }.overlay(alignment: .bottom) {
-            if focused {
-                Capsule().fill(c.lamp).frame(height: 2).shadow(color: c.lamp.opacity(0.85), radius: 4)
+            if focused || invalid {
+                Capsule().fill(light).frame(height: 2).shadow(color: light.opacity(0.85), radius: 4)
                     .padding(.horizontal, 13).padding(.bottom, 3).allowsHitTesting(false)
             }
-        }.animation(.easeOut(duration: 0.16), value: focused)
+        }.animation(reduce ? nil : .easeOut(duration: 0.12), value: focused)
     }
 }
 struct CandySegments: View {
@@ -76,7 +79,11 @@ struct CandySegments: View {
                     }.buttonStyle(.plain).foregroundStyle(c.dim).lift()
                 }
             }
-        }.padding(3).background(.black.opacity(c.dark ? 0.46 : 0.13), in: RoundedRectangle(cornerRadius: 9))
+        }.padding(3).background(.black.opacity(c.dark ? 0.42 : 0.10), in: RoundedRectangle(cornerRadius: 10))
+            .overlay(
+                RoundedRectangle(cornerRadius: 10).strokeBorder(.black.opacity(0.3), lineWidth: 2).blur(radius: 1)
+                    .allowsHitTesting(false)
+            )
             .overlay(RoundedRectangle(cornerRadius: 9).strokeBorder(.black.opacity(c.dark ? 0.45 : 0.12)))
             .background(
                 RoundedRectangle(cornerRadius: 9).stroke(.white.opacity(c.dark ? 0.08 : 0.85)).offset(y: 0.7))
@@ -94,6 +101,7 @@ private struct Grip: View {
     }
 }
 struct CandySwitch: ToggleStyle {
+    @Environment(\.accessibilityReduceMotion) private var reduce
     @Environment(\.candy) private var c
     func makeBody(configuration: Configuration) -> some View {
         let on = configuration.isOn
@@ -119,7 +127,7 @@ struct CandySwitch: ToggleStyle {
                     .frame(width: 22, height: 20).overlay(Grip(light: true)).shadow(
                         color: .black.opacity(0.8), radius: 2, y: 1
                     ).offset(x: on ? 9 : -9)
-                }.frame(width: 44, height: 24).animation(.easeOut(duration: 0.13), value: on)
+                }.frame(width: 44, height: 24).animation(reduce ? nil : .easeOut(duration: 0.13), value: on)
             }.contentShape(Rectangle())
         }.buttonStyle(.plain).accessibilityRepresentation {
             Toggle(isOn: configuration.$isOn) { configuration.label }.toggleStyle(.switch)
@@ -163,7 +171,17 @@ struct CandySlider: View {
                             if next != value { value = next }
                         })
             }.frame(height: 28)
-            Text("\(Int(value.rounded()))\(unit)").foregroundStyle(c.dim).frame(width: 64, alignment: .trailing)
-        }.accessibilityRepresentation { Slider(value: $value, in: range, step: step) { Text(title) } }
+            Text("\(Int(value.rounded()))\(unit)").font(.mono(13)).foregroundStyle(c.dim).frame(
+                width: 64, alignment: .trailing)
+        }.focusable()
+            .onKeyPress(.leftArrow) {
+                value = max(range.lowerBound, value - step)
+                return .handled
+            }
+            .onKeyPress(.rightArrow) {
+                value = min(range.upperBound, value + step)
+                return .handled
+            }
+            .accessibilityRepresentation { Slider(value: $value, in: range, step: step) { Text(title) } }
     }
 }

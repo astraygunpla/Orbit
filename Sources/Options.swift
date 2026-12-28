@@ -22,7 +22,9 @@ struct Options: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack {
-                Text(m.prefs.name(system)).font(.space(23, .bold)).lineLimit(1)
+                Text(m.prefs.name(system)).font(.space(21, .bold)).lineLimit(1).layoutPriority(1)
+                    .candyTip(m.prefs.name(system))
+                CandyVents().frame(maxWidth: 100).padding(.leading, 10)
                 Spacer()
                 Icon("xmark", m.t("Fechar", "Close")) { m.panel = nil }
             }.padding(.horizontal, 26).padding(.top, 6).frame(height: 68).foregroundStyle(c.barInk)
@@ -46,7 +48,7 @@ struct Options: View {
                             }
                         }
                     }
-                    if invalidCover { Text(m.unreadableCover).foregroundStyle(.orange) }
+                    if invalidCover { GlyphLabel(m.unreadableCover, "exclamationmark.triangle") }
                     Artwork(system: system, override: cover).id(revision).frame(height: 173).clipShape(
                         RoundedRectangle(cornerRadius: 12))
                 }
@@ -62,13 +64,14 @@ struct Options: View {
                                 "Um argumento por linha. Inclua {jogo} para o caminho do arquivo, sem aspas.",
                                 "One argument per line. Include {game} for the file path, without quotes.")
                         )
-                        .font(.space(13, .regular)).foregroundStyle(invalid ? .orange : c.dim).fixedSize(
+                        .font(.space(13, .regular)).foregroundStyle(invalid ? c.ink : c.dim).fixedSize(
                             horizontal: false, vertical: true)
-                        TextEditor(text: $args).scrollIndicators(.hidden).font(.space(14, .regular)).focused(
-                            $typing
-                        )
-                        .scrollContentBackground(.hidden).frame(height: 68).padding(10).modifier(
-                            CandyField(focused: typing))
+                        TextEditor(text: $args).accessibilityLabel(m.t("Argumentos", "Arguments"))
+                            .scrollIndicators(.hidden).font(.space(14, .regular)).focused(
+                                $typing
+                            )
+                            .scrollContentBackground(.hidden).frame(height: 68).padding(10).modifier(
+                                CandyField(focused: typing, invalid: invalid))
                     }
                 }
                 HStack {
@@ -82,7 +85,9 @@ struct Options: View {
                     }.buttonStyle(CandyKey(main: true, padded: true)).keyboardShortcut(.defaultAction).disabled(
                         invalid)
                 }
-            }.padding(20).plate(c).padding(14).buttonStyle(CandyKey(compact: true, padded: true))
+            }.padding(20).plate(c).padding(.horizontal, c.dialogWall).padding(.bottom, c.dialogWall).padding(
+                .top, 6
+            ).buttonStyle(CandyKey(compact: true, padded: true))
         }.frame(width: 596).font(.space(14, .regular)).candyPanel(c, header: 68)
     }
 }

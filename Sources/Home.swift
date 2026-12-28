@@ -43,7 +43,7 @@ struct Dashboard: View {
                 } label: {
                     Text(m.prefs.short(s))
                         .navigationLabel(size: 19, selected: current == s)
-                        .foregroundStyle(current == s ? c.ink : c.ink.opacity(0.64))
+                        .foregroundStyle(current == s ? c.ink : c.dim)
                         .fixedSize().padding(.horizontal, 13).frame(height: 42)
                 }.buttonStyle(Tactile()).lift().id(s).candyTip(m.prefs.name(s))
                     .accessibilityAddTraits(current == s ? .isSelected : [])
@@ -112,13 +112,13 @@ struct Banner: View {
                     }
                 }.padding(.leading, min(45, g.size.width * 0.038)).padding(.bottom, min(36, g.size.height * 0.075))
             }.frame(width: g.size.width, height: g.size.height).foregroundStyle(.white)
-                .clipShape(RoundedRectangle(cornerRadius: 12))
+                .clipShape(RoundedRectangle(cornerRadius: 7))
                 .overlay(
-                    RoundedRectangle(cornerRadius: 12).strokeBorder(.black.opacity(0.70), lineWidth: 1.5)
+                    RoundedRectangle(cornerRadius: 7).strokeBorder(.black.opacity(0.70), lineWidth: 1.5)
                         .allowsHitTesting(false)
                 )
                 .overlay(
-                    RoundedRectangle(cornerRadius: 12).inset(by: 1.5).strokeBorder(.white.opacity(0.20))
+                    RoundedRectangle(cornerRadius: 7).inset(by: 1.5).strokeBorder(.white.opacity(0.20))
                         .allowsHitTesting(false))
         }
     }
@@ -128,8 +128,8 @@ struct NoPlatforms: View {
     @ObservedObject var m: Model
     var body: some View {
         VStack(spacing: 18) {
-            Symbol("square.stack.3d.up", size: 40)
-            Text(m.t("Nenhuma plataforma ativa", "No active platforms")).font(.space(22, .bold))
+            Symbol("square.stack.3d.up", size: 25).emptyIcon(m.palette)
+            Text(m.t("Nenhuma plataforma ativa", "No active platforms")).font(.space(18, .semibold))
             Action(m.t("Gerenciar plataformas", "Manage platforms"), "slider.horizontal.3", primary: true) {
                 m.settings(.platforms)
             }

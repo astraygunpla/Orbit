@@ -30,17 +30,44 @@ struct CandySpinner: View {
             }.accessibilityHidden(true)
     }
 }
+extension View {
+    func emptyIcon(_ c: Candy) -> some View {
+        let shape = RoundedRectangle(cornerRadius: 13)
+        return foregroundStyle(c.dim).frame(width: 48, height: 48)
+            .background(.black.opacity(c.dark ? 0.3 : 0.05), in: shape)
+            .overlay(
+                shape.stroke(.black.opacity(c.dark ? 0.5 : 0.12), lineWidth: 3)
+                    .blur(radius: 2).offset(y: 1).clipShape(shape)
+            )
+            .background(shape.stroke(.white.opacity(0.13)).offset(y: 1))
+    }
+}
+
 struct CandyNotice: View {
+    @ObservedObject var m: Model
     let message: String
     let c: Candy
     var body: some View {
-        HStack(spacing: 11) {
-            Circle().fill(c.lamp).frame(width: 7, height: 7).shadow(color: c.lamp, radius: 5)
-            Text(message).font(.space(14, .semibold)).lineLimit(2)
-        }.padding(.horizontal, 18).frame(minHeight: 38).plate(c, radius: 19)
-            .padding(6).background(c.shell, in: Capsule()).overlay(Mould(radius: 25).clipShape(Capsule()))
-            .shadow(color: .black.opacity(0.38), radius: 8, y: 4).padding(.bottom, 76)
-            .allowsHitTesting(false)
+        HStack(spacing: 12) {
+            Text(message).font(.space(14, .medium)).lineLimit(2)
+            if m.undoArchive != nil {
+                Button(m.t("Desfazer", "Undo")) { m.undoArchiveChange() }
+                    .buttonStyle(CandyKey(compact: true, padded: true))
+                    .candyTip(m.t("Desfazer  ⌘Z", "Undo  ⌘Z"))
+            }
+            Button {
+                m.notice = nil
+            } label: {
+                Symbol("xmark", size: 16).frame(width: 28, height: 28)
+            }.buttonStyle(Tactile()).accessibilityLabel(m.t("Fechar", "Close")).candyTip(m.t("Fechar", "Close"))
+        }.foregroundStyle(c.ink).padding(.leading, 20).padding(.trailing, 10).frame(minHeight: 46)
+            .background(c.plate.opacity(0.9), in: Capsule())
+            .background(.regularMaterial, in: Capsule())
+            .overlay(Mould(c: c, wall: 10).clipShape(Capsule()))
+            .shadow(color: c.shell.opacity(0.38), radius: 7, y: 4).padding(.bottom, m.dashboard ? 138 : 88)
+            .onChange(of: message, initial: true) { _, value in
+                AccessibilityNotification.Announcement(value).post()
+            }
     }
 }
 struct CandyAlert: View {
@@ -49,16 +76,17 @@ struct CandyAlert: View {
         let c = m.palette
         VStack(alignment: .leading, spacing: 18) {
             HStack(spacing: 12) {
-                Symbol("exclamationmark.triangle.fill", size: 27).foregroundStyle(Color(0xee5059))
+                Symbol("exclamationmark.triangle.fill", size: 27).foregroundStyle(c.danger)
                 Text(m.error ?? "").font(.space(15, .medium)).fixedSize(horizontal: false, vertical: true)
             }
             CandySeparator()
             HStack {
                 Spacer()
-                Button("OK") { m.error = nil }.buttonStyle(CandyKey(main: true, padded: true)).keyboardShortcut(
-                    .defaultAction)
+                Button(m.t("Fechar", "Close")) { m.error = nil }.buttonStyle(CandyKey(main: true, padded: true))
+                    .keyboardShortcut(
+                        .defaultAction)
             }
-        }.padding(20).plate(c).padding(12).frame(width: 420).candyPanel(c, header: 0, radius: 24, rim: 5)
+        }.padding(20).plate(c).padding(c.dialogWall).frame(width: 420).candyPanel(c, header: 0, rim: 5)
             .environment(\.candy, c)
     }
 }
@@ -67,7 +95,7 @@ struct CandyKbd: View {
     let dark: Bool
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: 5, style: .circular)
-        Text(label).font(.space(12, .medium)).padding(.horizontal, 6).frame(minWidth: 22, minHeight: 22)
+        Text(label).font(.mono(12, active: true)).padding(.horizontal, 6).frame(minWidth: 22, minHeight: 22)
             .background(
                 LinearGradient(
                     colors: [.white.opacity(dark ? 0.03 : 0.16), .white.opacity(dark ? 0.06 : 0.34)],
@@ -93,10 +121,10 @@ struct CandyTab: View {
             VStack(spacing: 8) {
                 HStack(spacing: 6) {
                     if let icon { Symbol(icon, size: 15) }
-                    Text(label.uppercased()).tracking(0.75).navigationLabel(size: 12.5, selected: active)
-                }.foregroundStyle(ink.opacity(active ? 1 : 0.84))
+                    Text(label.uppercased()).tracking(0.75).font(.mono(12.5, active: active)).fixedSize()
+                }.foregroundStyle(ink.opacity(active ? 1 : 0.94))
                 LED(on: active, light: lamp, width: 22)
             }.padding(.horizontal, 11).frame(height: 36).offset(y: 1)
-        }.buttonStyle(Tactile()).lift().accessibilityAddTraits(active ? .isSelected : [])
+        }.buttonStyle(Tactile()).lift().accessibilityLabel(label).accessibilityAddTraits(active ? .isSelected : [])
     }
 }

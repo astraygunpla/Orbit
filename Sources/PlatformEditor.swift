@@ -43,7 +43,13 @@ struct PlatformEditor: View {
             Text(label)
             TextField(hint, text: value).textFieldStyle(.plain)
                 .focused($focus, equals: key).padding(.horizontal, 13).frame(height: 36)
-                .modifier(CandyField(focused: focus == key)).accessibilityLabel(label)
+                .modifier(
+                    CandyField(
+                        focused: focus == key,
+                        invalid: key == .name
+                            ? (duplicate || title.count > 48)
+                            : (!formats.isEmpty && CustomPlatform.parseFormats(formats) == nil))
+                ).accessibilityLabel(label)
                 .onSubmit {
                     if key == .name { focus = .formats } else { save() }
                 }

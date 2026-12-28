@@ -4,6 +4,7 @@ struct OrbitSettings: View {
     @ObservedObject var m: Model
     let resize: (SettingsTab) -> Void
     let close: () -> Void
+    @State private var confirming: SystemID?
     private var c: Candy { m.palette }
     private var nav: NavigationConfig { m.navigation }
     private var gamepad: Bool { m.deviceTab == 0 }
@@ -16,11 +17,13 @@ struct OrbitSettings: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack {
-                Text(m.t("Configurações", "Settings")).font(.space(23, .bold)).frame(
-                    maxWidth: .infinity, maxHeight: .infinity, alignment: .leading
-                ).overlay(WindowHandle())
+                HStack(spacing: 20) {
+                    Text(m.t("Configurações", "Settings")).font(.space(21, .bold))
+                    CandyVents().frame(width: 120)
+                    Spacer()
+                }.frame(maxHeight: .infinity).overlay(WindowHandle())
                 Icon("xmark", m.t("Fechar", "Close"), close)
-            }.padding(.horizontal, 26).padding(.top, 6).frame(height: 68).foregroundStyle(c.barInk)
+            }.padding(.horizontal, c.dialogWall + 10).padding(.top, 10).frame(height: 68).foregroundStyle(c.barInk)
             VStack(alignment: .leading, spacing: 9) {
                 HStack(spacing: 2) {
                     tab(.general, m.t("Geral", "General"), "gearshape")
@@ -38,7 +41,7 @@ struct OrbitSettings: View {
                         case .general: generalView
                         case .navigation: navigationView
                         case .files: GameFolders(m: m)
-                        case .platforms: PlatformSettings(m: m)
+                        case .platforms: PlatformSettings(m: m, confirming: $confirming)
                         case .themes: ThemeSelector(m: m)
                         }
                     }.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -70,15 +73,18 @@ struct OrbitSettings: View {
                         Button(m.t("Concluído", "Done")) {
                             if m.preferencesTab == .themes { m.chooseTheme(.accept) }
                             close()
-                        }.buttonStyle(CandyKey(main: true, padded: true))
+                        }.buttonStyle(CandyKey(main: confirming == nil, padded: true))
                             .keyboardShortcut(.defaultAction)
                     }
                 }
-            }.padding(.horizontal, 20).padding(.vertical, 14).plate(c).padding(.horizontal, 14).padding(
-                .vertical, 12)
+            }.padding(.horizontal, 16).padding(.vertical, 14).plate(c).padding(.horizontal, c.dialogWall)
+                .padding(.top, 6).padding(.bottom, c.dialogWall)
         }.frame(width: 658, height: m.preferencesTab.contentHeight - 12).font(.space(14, .regular))
             .candyPanel(c, header: 68).environment(\.candy, c)
-            .onChange(of: m.preferencesTab) { _, tab in resize(tab) }
+            .onChange(of: m.preferencesTab) { _, tab in
+                confirming = nil
+                resize(tab)
+            }
             .onChange(of: m.deviceTab) { _, _ in m.listening = nil }
     }
     var generalView: some View {
@@ -127,7 +133,7 @@ struct OrbitSettings: View {
                         } label: {
                             Text(m.listening == input ? m.t("Aguardando…", "Listening…") : m.keyLabel(input))
                                 .frame(width: 98, height: 30)
-                        }.buttonStyle(CandyKey(main: m.listening == input, compact: true)).accessibilityLabel(
+                        }.buttonStyle(CandyKey(compact: true, latched: m.listening == input)).accessibilityLabel(
                             m.inputTitle(input)
                         ).accessibilityValue(m.keyLabel(input))
                     }

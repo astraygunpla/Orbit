@@ -23,7 +23,7 @@ struct GameFolders: View {
                 ForEach(m.prefs.folders, id: \.self) { path in
                     VStack(alignment: .leading, spacing: 10) {
                         HStack {
-                            Symbol("folder").foregroundStyle(c.primary)
+                            Symbol("folder").foregroundStyle(c.dim)
                             Text(URL(fileURLWithPath: path).lastPathComponent).font(.space(16)).lineLimit(1)
                                 .truncationMode(.middle)
                             Spacer()
@@ -50,7 +50,7 @@ struct GameFolders: View {
                         Text(path).font(.space(12, .regular)).foregroundStyle(c.dim).textSelection(.enabled)
                         if m.library.issues.contains(path) {
                             HStack(alignment: .top) {
-                                Symbol("exclamationmark.triangle.fill", size: 20).foregroundStyle(Color(0xef4c56))
+                                Symbol("exclamationmark.triangle.fill", size: 20).foregroundStyle(c.danger)
                                 Text(
                                     m.t(
                                         "Acesso incompleto. Verifique a pasta ou as permissões do macOS.",

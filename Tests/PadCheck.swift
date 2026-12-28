@@ -147,6 +147,13 @@ struct TestPad {
         model.moveSettings(-1)
         precondition(model.preferencesTab == .themes)
         precondition(Set(Candy.themes.map(\.id)).count == 15)
+        for theme in Candy.themes {
+            precondition((12...44).contains(theme.edge) && (14...22).contains(theme.dialogWall))
+            precondition((0...1).contains(theme.density) && (0...1).contains(theme.opacity))
+            precondition(theme.primary != theme.danger)
+            precondition(theme.ink != theme.plate && theme.primaryInk != theme.primary)
+        }
+        precondition(Candy.named("Atomic Purple").edge == 26 && Candy.named("Bondi").opacity == 0)
         let beforeDpad = log.count
         for (x, y): (Float, Float) in [(1, 0), (-1, 0), (0, -1), (0, 1), (0, 0)] {
             p.dpad.setValueForXAxis(x, yAxis: y)
@@ -282,6 +289,13 @@ struct TestPad {
         archive.favorite(game)
         archive.toggleArchive(game)
         precondition(archive.visible.isEmpty && archive.titles(.wii).isEmpty)
+        precondition(archive.undoArchive == game)
+        archive.undoArchiveChange()
+        precondition(archive.visible == [game] && archive.undoArchive == nil)
+        archive.toggleArchive(game)
+        archive.notice = nil
+        archive.undoArchiveChange()
+        precondition(archive.undoArchive == nil && archive.visible.isEmpty)
         archive.go(.games)
         precondition(archive.visible.isEmpty)
         archive.go(.stars)

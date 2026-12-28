@@ -4,7 +4,7 @@ struct PlatformSettings: View {
     @Environment(\.candy) private var c
     @Environment(\.accessibilityReduceMotion) private var reduce
     @ObservedObject var m: Model
-    @State private var confirming: SystemID?
+    @Binding var confirming: SystemID?
 
     var body: some View {
         ScrollViewReader { proxy in
@@ -115,7 +115,7 @@ struct PlatformSettings: View {
                         Button(m.t("Excluir", "Delete")) {
                             confirming = nil
                             m.removePlatform(s)
-                        }
+                        }.buttonStyle(CandyKey(main: true, danger: true, compact: true, padded: true))
                     }.buttonStyle(CandyKey(compact: true, padded: true))
                 }
             } else {

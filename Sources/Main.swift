@@ -2,6 +2,8 @@ import GameController
 import SwiftUI
 
 struct MainView: View {
+    @Environment(\.accessibilityReduceMotion) private var reduce
+    private var barHeight: CGFloat { max(78, c.edge + 56) }
     @ObservedObject var m: Model
     private var c: Candy { m.palette }
     func headerButton(_ item: HeaderAction, _ icon: String, _ hint: String) -> some View {
@@ -10,8 +12,7 @@ struct MainView: View {
             .overlay {
                 if focused {
                     RoundedRectangle(cornerRadius: 13).inset(by: -3)
-                        .stroke(c.primary, lineWidth: 2.5)
-                        .shadow(color: c.primary.opacity(0.65), radius: 5)
+                        .stroke(c.barInk, lineWidth: 2)
                         .allowsHitTesting(false)
                 }
             }
@@ -21,7 +22,10 @@ struct MainView: View {
         ZStack {
             HStack(spacing: 6) {
                 Brand()
-                Spacer()
+                GeometryReader { space in
+                    // Reserve the centre for the tabs and their trigger labels.
+                    CandyVents().frame(width: min(80, max(0, space.size.width / 2 - 228)))
+                }.frame(height: 22).padding(.leading, 12)
                 HStack(spacing: 8) {
                     headerButton(.search, "magnifyingglass", m.t("Buscar jogos  ⌘F", "Search games  ⌘F"))
                     headerButton(
@@ -40,7 +44,8 @@ struct MainView: View {
                 }
                 TabShortcut(m: m, input: .next).offset(y: -5)
             }.environment(\.colorScheme, c.barInk == .white ? .dark : .light)
-        }.padding(.horizontal, 28).padding(.top, 6).frame(height: 78).foregroundStyle(c.barInk)
+        }.padding(.horizontal, c.edge + 12).padding(.top, c.edge * 0.5).frame(height: barHeight).foregroundStyle(
+            c.barInk)
     }
     func key(_ label: String, _ hint: String) -> some View {
         HStack(spacing: 7) {
@@ -67,9 +72,11 @@ struct MainView: View {
                         ? m.t("Atualizando biblioteca…", "Refreshing library…")
                         : m.t("Iniciando jogo…", "Starting game…"))
             } else if !m.library.issues.isEmpty {
-                Button(m.t("Verificar pastas", "Check folders")) { m.settings(.files) }
-                    .foregroundStyle(
-                        .orange)
+                Button {
+                    m.settings(.files)
+                } label: {
+                    GlyphLabel(m.t("Verificar pastas", "Check folders"), "exclamationmark.triangle")
+                }.buttonStyle(CandyKey(compact: true, padded: true))
             }
             Spacer()
             if m.platformList != nil {
@@ -128,24 +135,24 @@ struct MainView: View {
                 key("⌘ F", m.t("Buscar", "Search"))
             }
         }.font(.space(13, .regular)).foregroundStyle(c.bayInk.opacity(0.93))
-            .frame(height: 48).padding(.horizontal, 28)
+            .frame(height: 44).padding(.bottom, c.edge * 0.45).padding(.horizontal, c.edge + 8)
     }
     var body: some View {
         VStack(spacing: 0) {
             header
             Group {
                 if m.dashboard { Dashboard(m: m) } else { Catalog(m: m).padding(18) }
-            }.plate(c, radius: 19).padding(.horizontal, 19).padding(.top, 13)
+            }.plate(c).padding(.horizontal, c.edge).padding(.top, 6)
             footer
-        }.candyCase(c, header: 78)
-            .padding(16).background(CandyDesk(c: c))
+        }.candyCase(c, header: barHeight)
+            .padding(24).background(CandyDesk(c: c))
             .frame(minWidth: 920, minHeight: 614)
             .font(.space(14, .regular)).preferredColorScheme(.dark)
             .overlay(alignment: .bottom) {
                 if let notice = m.notice, !m.scanning, !m.busy {
-                    CandyNotice(message: notice, c: c).transition(.move(edge: .bottom))
+                    CandyNotice(m: m, message: notice, c: c).transition(reduce ? .identity : .opacity)
                 }
-            }.animation(.easeOut(duration: 0.25), value: m.notice)
+            }.animation(reduce ? nil : .easeOut(duration: 0.14), value: m.notice)
             .sheet(item: $m.deletion) { game in TrashConfirmation(m: m, game: game).presentationBackground(.clear)
             }
             .sheet(item: $m.panel) { system in Options(m: m, system: system).presentationBackground(.clear) }
@@ -176,7 +183,7 @@ final class SettingsWindow: NSWindow {
 @MainActor
 final class OrbitApp: NSObject, NSApplicationDelegate, NSWindowDelegate {
     #if PREVIEW
-        let model = Model(persist: { _ in })
+        let model = Model(settings: Settings(), persist: { _ in })
     #else
         let model = Model()
     #endif
@@ -260,10 +267,19 @@ final class OrbitApp: NSObject, NSApplicationDelegate, NSWindowDelegate {
         window.contentView = host
         window.setContentSize(size)
         window.center()
-        window.setFrameAutosaveName("OrbitWindow")
+        #if !PREVIEW
+            window.setFrameAutosaveName("OrbitWindow")
+        #endif
         window.makeKeyAndOrderFront(nil)
         NSApp.activate(ignoringOtherApps: true)
-        model.reload(false)
+        #if PREVIEW
+            model.prefs.manual = [.wii, .nintendo, .gc, .mac]
+            model.library.games = (1...8).map {
+                Game(path: "/samples/\($0).rvz", system: .wii, name: "Jogo \($0)", cover: nil)
+            }
+        #else
+            model.reload(false)
+        #endif
         pads.allowsDpad = { [weak self] in
             guard let self else { return false }
             return !self.model.dashboard || self.model.headerFocus != nil || self.preferences?.isKeyWindow == true
@@ -317,6 +333,14 @@ final class OrbitApp: NSObject, NSApplicationDelegate, NSWindowDelegate {
             .keyDown, .leftMouseDown, .rightMouseDown, .scrollWheel,
         ]) { [weak self] e in
             if CandyPopup.shared.intercept(e) { return nil }
+            if let self, e.type == .keyDown, e.window === self.window, self.window.attachedSheet == nil,
+                !(self.window.firstResponder is NSTextView),
+                e.modifierFlags.intersection(.deviceIndependentFlagsMask) == .command,
+                e.charactersIgnoringModifiers == "z", self.model.notice != nil, self.model.undoArchive != nil
+            {
+                self.model.undoArchiveChange()
+                return nil
+            }
             if e.type == .leftMouseDown || e.type == .rightMouseDown, self?.model.headerFocus != nil {
                 self?.model.headerFocus = nil
             }
@@ -451,178 +475,199 @@ final class OrbitApp: NSObject, NSApplicationDelegate, NSWindowDelegate {
     @objc func refresh() { model.reload() }
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
     #if PREVIEW
-        func capture(_ host: NSView) {
-            for (idx, name) in [
+        func capture(_ host: NSView, index idx: Int = 0) {
+            let screens = [
                 "home", "games", "emulator", "general", "navigation", "keyboard", "files", "platforms", "themes",
                 "english", "enplatforms", "last", "enhome", "many", "menu", "light", "error", "disabled",
                 "removed", "empty", "beforeCreate", "create", "custom", "edit", "editEnglish", "customHome",
                 "platformGames", "gameMenu", "archived", "confirmTrash", "headerMenu", "search",
-            ].enumerated() {
-                DispatchQueue.main.asyncAfter(deadline: .now() + 1.65 + Double(idx) * 1.15 + (idx >= 13 ? 2.5 : 0))
-                {
-                    let view =
-                        (name == "menu" ? CandyPopup.shared.panel?.contentView : nil)
-                        ?? (self.preferences?.isVisible == true
-                            ? self.preferences!.contentView! : (self.window.attachedSheet?.contentView ?? host))
-                    if self.preferences?.isVisible == true {
-                        precondition(
-                            view.bounds.height == self.model.preferencesTab.contentHeight + 2
-                                * SettingsWindow.shadowMargin)
+                "bondi", "narrow", "clear", "ice", "glyph", "matrix", "tangerine", "danger",
+            ]
+            guard screens.indices.contains(idx) else { return }
+            let name = screens[idx]
+            // Schedule each step after the preceding render, independent of PNG encoding time.
+            let delay = idx == 0 || idx == 27 ? 1.6 : (idx == 13 ? 2.6 : 1.05)
+            DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
+                defer { self.capture(host, index: idx + 1) }
+                let view =
+                    (name == "menu" ? CandyPopup.shared.panel?.contentView : nil)
+                    ?? (self.preferences?.isVisible == true
+                        ? self.preferences!.contentView! : (self.window.attachedSheet?.contentView ?? host))
+                if self.preferences?.isVisible == true {
+                    precondition(
+                        view.bounds.height == self.model.preferencesTab.contentHeight + 2
+                            * SettingsWindow.shadowMargin)
+                }
+                view.layoutSubtreeIfNeeded()
+                if let bitmap = view.bitmapImageRepForCachingDisplay(in: view.bounds) {
+                    view.cacheDisplay(in: view.bounds, to: bitmap)
+                    // The contextual menu is a separate child window. Capture its actual screen placement.
+                    if name == "gameMenu", let panel = CandyPopup.shared.panel,
+                        let menu = panel.contentView,
+                        let layer = menu.bitmapImageRepForCachingDisplay(in: menu.bounds),
+                        let context = NSGraphicsContext(bitmapImageRep: bitmap)
+                    {
+                        menu.cacheDisplay(in: menu.bounds, to: layer)
+                        let rect = self.window.convertFromScreen(panel.frame)
+                        NSGraphicsContext.saveGraphicsState()
+                        NSGraphicsContext.current = context
+                        layer.draw(in: rect)
+                        NSGraphicsContext.restoreGraphicsState()
                     }
-                    view.layoutSubtreeIfNeeded()
-                    if let bitmap = view.bitmapImageRepForCachingDisplay(in: view.bounds) {
-                        view.cacheDisplay(in: view.bounds, to: bitmap)
-                        // The contextual menu is a separate child window. Capture its actual screen placement.
-                        if name == "gameMenu", let panel = CandyPopup.shared.panel,
-                            let menu = panel.contentView,
-                            let layer = menu.bitmapImageRepForCachingDisplay(in: menu.bounds),
-                            let context = NSGraphicsContext(bitmapImageRep: bitmap)
-                        {
-                            menu.cacheDisplay(in: menu.bounds, to: layer)
-                            let rect = self.window.convertFromScreen(panel.frame)
-                            NSGraphicsContext.saveGraphicsState()
-                            NSGraphicsContext.current = context
-                            layer.draw(in: rect)
-                            NSGraphicsContext.restoreGraphicsState()
-                        }
-                        try? bitmap.representation(using: .png, properties: [:])?.write(
-                            to: URL(fileURLWithPath: CommandLine.arguments[1] + "/" + name + ".png"))
-                    }
-                    if idx == 0 { self.model.go(.games) }
-                    switch idx {
-                    case 1:
-                        self.model.go(.home)
-                        self.model.setup(.wii)
-                    case 2:
-                        self.model.panel = nil
-                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { self.configure() }
-                    case 3:
-                        precondition(
-                            self.preferences?.canBecomeKey == true && self.preferences?.styleMask == .borderless)
-                        self.settingsInput(.next)
-                    case 4: self.model.deviceTab = 1
-                    case 5: self.folders()
-                    case 6: self.emulators()
-                    case 7:
-                        if let link = ScrollLink.sample, link.metrics.visible {
-                            let target = link.metrics.maximum / 2
-                            link.move(target)
-                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) {
-                                print("Fader", link.metrics.offset, target)
-                                precondition(abs(link.metrics.offset - target) < 2)
-                                self.themes()
-                            }
-                        } else {
+                    try? bitmap.representation(using: .png, properties: [:])?.write(
+                        to: URL(fileURLWithPath: CommandLine.arguments[1] + "/" + name + ".png"))
+                }
+                if idx == 0 { self.model.go(.games) }
+                switch idx {
+                case 1:
+                    self.model.go(.home)
+                    self.model.setup(.wii)
+                case 2:
+                    self.model.panel = nil
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { self.configure() }
+                case 3:
+                    precondition(
+                        self.preferences?.canBecomeKey == true && self.preferences?.styleMask == .borderless)
+                    self.settingsInput(.next)
+                case 4: self.model.deviceTab = 1
+                case 5: self.folders()
+                case 6: self.emulators()
+                case 7:
+                    if let link = ScrollLink.sample, link.metrics.visible {
+                        let target = link.metrics.maximum / 2
+                        link.move(target)
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) {
+                            print("Fader", link.metrics.offset, target)
+                            precondition(abs(link.metrics.offset - target) < 2)
                             self.themes()
                         }
-                    case 8:
-                        self.model.language("en")
-                        self.configure()
-                    case 9: self.emulators()
-                    case 10: self.model.expandedPlatform = .genesis
-                    case 11: self.preferences?.close()
-                    case 12:
-                        self.model.library.games = (1...32).map {
-                            Game(path: "/samples/\($0).rvz", system: .wii, name: "Sample \($0)", cover: nil)
-                        }
-                        self.model.go(.games)
-                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.18) {
-                            for _ in 0..<4 { self.model.handle(.down) }
-                        }
-                    case 13:
-                        print(
-                            "Selection", self.model.cursor ?? "nil", self.model.columns,
-                            ScrollLink.sample?.metrics as Any)
-                        fflush(stdout)
-                        let items = SystemID.builtIns.map { s in
-                            CandyChoice(s.name, checked: s == .wii) { self.model.filter = s }
-                        }
-                        CandyPopup.shared.show(
-                            items, self.model.palette,
-                            from: NSRect(
-                                x: self.window.frame.midX - 300, y: self.window.frame.midY + 180, width: 208,
-                                height: 30), in: self.window)
-                    case 14:
-                        CandyPopup.shared.focus = 0
-                        CandyPopup.shared.navigate(.down)
-                        CandyPopup.shared.navigate(.accept)
-                        precondition(self.model.filter == .nintendo)
-                        self.model.prefs.candyTheme = "Cartridge"
-                        self.emulators()
-                    case 15:
-                        self.preferences?.close()
-                        self.model.error = "Could not open this game."
-                    case 16:
-                        self.model.error = nil
-                        self.model.prefs.candyTheme = "Atomic Purple"
-                        self.model.language("pt")
-                        self.model.setEnabled(.wii, false)
-                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) {
-                            self.model.settings(.platforms, system: .wii)
-                        }
-                    case 17:
-                        self.model.removePlatform(.wii)
-                    case 18:
-                        self.preferences?.close()
-                        for system in self.model.platforms { self.model.setEnabled(system, false) }
-                        self.model.go(.home)
-                    case 19:
-                        self.emulators()
-                    case 20: self.addPlatform()
-                    case 21:
-                        let id = self.model.editingPlatform!
-                        let sample =
-                            self.model.platformNameTaken("Dreamcast", except: id)
-                            ? "Demo " + String(id.id.suffix(6)) : "Dreamcast"
-                        precondition(
-                            self.model.savePlatform(
-                                id, name: sample, extensions: "gdi, cdi, chd", emulator: nil, folder: nil))
-                    case 22:
-                        self.model.editingPlatform = self.model.expandedPlatform
-                    case 23: self.model.language("en")
-                    case 24: self.preferences?.close()
-                    case 25:
-                        self.model.language("pt")
-                        let s = self.model.currentPlatform!
-                        self.model.library.games = (1...12).map {
-                            Game(path: "/samples/\($0).gdi", system: s, name: "Jogo \($0)", cover: nil)
-                        }
-                        self.model.viewGames(s)
-                    case 26:
-                        self.model.handle(.filterNext)
-                        precondition(self.model.order == .recent)
-                        self.model.handle(.filterPrevious)
-                        precondition(self.model.order == .name)
-                        self.model.cursor = self.model.visible.last?.id
-                        self.model.handle(.gameMenu)
-                    case 27:
-                        precondition(CandyPopup.shared.showingMenu)
-                        CandyPopup.shared.navigate(.down)
-                        CandyPopup.shared.navigate(.down)
-                        CandyPopup.shared.navigate(.accept)
-                        precondition(self.model.visible.count == 11)
-                        self.model.toggleArchiveView()
-                    case 28:
-                        precondition(self.model.visible.count == 1 && self.model.visible[0].name == "Jogo 12")
-                        self.model.requestDelete(self.model.visible[0])
-                    case 29:
-                        self.model.notice = nil
-                        self.model.handle(.back)
-                        self.model.go(.home)
-                        self.model.handle(.gameMenu)
-                        self.model.handle(.right)
-                    case 30:
-                        precondition(self.model.headerFocus == .refresh)
-                        self.model.handle(.back)
-                        self.model.handle(.favorite)
-                    case 31:
-                        precondition(self.model.page == .games && self.model.headerFocus == nil)
-                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.7) {
-                            precondition(self.model.deletion == nil && self.window.attachedSheet == nil)
-                            NSApp.terminate(nil)
-                        }
-                    default: break
+                    } else {
+                        self.themes()
                     }
+                case 8:
+                    self.model.language("en")
+                    self.configure()
+                case 9: self.emulators()
+                case 10: self.model.expandedPlatform = .genesis
+                case 11: self.preferences?.close()
+                case 12:
+                    self.model.library.games = (1...32).map {
+                        Game(path: "/samples/\($0).rvz", system: .wii, name: "Sample \($0)", cover: nil)
+                    }
+                    self.model.go(.games)
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.18) {
+                        for _ in 0..<4 { self.model.handle(.down) }
+                    }
+                case 13:
+                    print(
+                        "Selection", self.model.cursor ?? "nil", self.model.columns,
+                        ScrollLink.sample?.metrics as Any)
+                    fflush(stdout)
+                    let items = SystemID.builtIns.map { s in
+                        CandyChoice(s.name, checked: s == .wii) { self.model.filter = s }
+                    }
+                    CandyPopup.shared.show(
+                        items, self.model.palette,
+                        from: NSRect(
+                            x: self.window.frame.midX - 300, y: self.window.frame.midY + 180, width: 208,
+                            height: 30), in: self.window)
+                case 14:
+                    CandyPopup.shared.focus = 0
+                    CandyPopup.shared.navigate(.down)
+                    CandyPopup.shared.navigate(.accept)
+                    precondition(self.model.filter == .nintendo)
+                    self.model.prefs.candyTheme = "Cartridge"
+                    self.emulators()
+                case 15:
+                    self.preferences?.close()
+                    self.model.error = "Could not open this game."
+                case 16:
+                    self.model.error = nil
+                    self.model.prefs.candyTheme = "Atomic Purple"
+                    self.model.language("pt")
+                    self.model.setEnabled(.wii, false)
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) {
+                        self.model.settings(.platforms, system: .wii)
+                    }
+                case 17:
+                    self.model.removePlatform(.wii)
+                case 18:
+                    self.preferences?.close()
+                    for system in self.model.platforms { self.model.setEnabled(system, false) }
+                    self.model.go(.home)
+                case 19:
+                    self.emulators()
+                case 20: self.addPlatform()
+                case 21:
+                    let id = self.model.editingPlatform!
+                    let sample =
+                        self.model.platformNameTaken("Dreamcast", except: id)
+                        ? "Demo " + String(id.id.suffix(6)) : "Dreamcast"
+                    precondition(
+                        self.model.savePlatform(
+                            id, name: sample, extensions: "gdi, cdi, chd", emulator: nil, folder: nil))
+                case 22:
+                    self.model.editingPlatform = self.model.expandedPlatform
+                case 23: self.model.language("en")
+                case 24: self.preferences?.close()
+                case 25:
+                    self.model.language("pt")
+                    let s = self.model.currentPlatform!
+                    self.model.library.games = (1...12).map {
+                        Game(path: "/samples/\($0).gdi", system: s, name: "Jogo \($0)", cover: nil)
+                    }
+                    self.model.viewGames(s)
+                case 26:
+                    self.model.handle(.filterNext)
+                    precondition(self.model.order == .recent)
+                    self.model.handle(.filterPrevious)
+                    precondition(self.model.order == .name)
+                    self.model.cursor = self.model.visible.last?.id
+                    self.model.handle(.gameMenu)
+                case 27:
+                    precondition(CandyPopup.shared.showingMenu)
+                    CandyPopup.shared.navigate(.down)
+                    CandyPopup.shared.navigate(.down)
+                    CandyPopup.shared.navigate(.accept)
+                    precondition(self.model.visible.count == 11)
+                    self.model.toggleArchiveView()
+                case 28:
+                    precondition(self.model.visible.count == 1 && self.model.visible[0].name == "Jogo 12")
+                    self.model.requestDelete(self.model.visible[0])
+                case 29:
+                    self.model.notice = nil
+                    self.model.handle(.back)
+                    self.model.go(.home)
+                    self.model.handle(.gameMenu)
+                    self.model.handle(.right)
+                case 30:
+                    precondition(self.model.headerFocus == .refresh)
+                    self.model.handle(.back)
+                    self.model.handle(.favorite)
+                case 31:
+                    precondition(self.model.page == .games && self.model.headerFocus == nil)
+                    self.model.go(.home)
+                    self.model.prefs.candyTheme = "Bondi"
+                case 32:
+                    self.window.setContentSize(NSSize(width: 920, height: 614))
+                    self.model.viewGames(self.model.currentPlatform!)
+                case 33:
+                    self.model.prefs.candyTheme = "Clear"
+                    self.model.go(.home)
+                case 34: self.model.prefs.candyTheme = "Ice"
+                case 35: self.model.prefs.candyTheme = "Glyph"
+                case 36: self.model.prefs.candyTheme = "Dot Matrix"
+                case 37: self.model.prefs.candyTheme = "Tangerine"
+                case 38:
+                    self.model.requestDelete(self.model.library.games[0])
+                    self.model.trashSelected = true
+                case 39:
+                    self.model.handle(.back)
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.7) {
+                        precondition(self.model.deletion == nil && self.window.attachedSheet == nil)
+                        NSApp.terminate(nil)
+                    }
+                default: break
                 }
             }
         }

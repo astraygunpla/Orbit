@@ -146,7 +146,15 @@ final class Model: ObservableObject {
     }
     @Published var scanning = false
     @Published var busy = false
-    @Published var notice: String?
+    @Published var notice: String? {
+        didSet { if notice == nil { undoArchive = nil } }
+    }
+    private var noticeID = UUID()
+    private(set) var undoArchive: Game?
+    func undoArchiveChange() {
+        guard let game = undoArchive, library.games.contains(where: { $0.id == game.id }) else { return }
+        toggleArchive(game, offerUndo: false)
+    }
     @Published var error: String?
     @Published private(set) var platformList: SystemID?
     var dashboard: Bool { page == .home && platformList == nil }
@@ -226,9 +234,15 @@ final class Model: ObservableObject {
                 t("Não foi possível salvar os ajustes. ", "Could not save settings. ") + error.localizedDescription
         }
     }
-    func notify(_ message: String) {
+    func notify(_ message: String, undo: Game? = nil) {
+        let token = UUID()
+        noticeID = token
+        undoArchive = undo
         notice = message
-        DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) { if self.notice == message { self.notice = nil } }
+        DispatchQueue.main.asyncAfter(deadline: .now() + (undo == nil ? 2.5 : 6)) { [weak self] in
+            guard let self, self.noticeID == token else { return }
+            self.notice = nil
+        }
     }
     func reload(_ announce: Bool = true) {
         Art.cache.removeAllObjects()
@@ -350,7 +364,7 @@ final class Model: ObservableObject {
         search = ""
         cursor = nil
     }
-    func toggleArchive(_ game: Game) {
+    func toggleArchive(_ game: Game, offerUndo: Bool = true) {
         let restore = isArchived(game)
         if restore {
             prefs.archived?.remove(game.path)
@@ -359,7 +373,9 @@ final class Model: ObservableObject {
             prefs.archived?.insert(game.path)
         }
         afterRemoval(game)
-        notify(restore ? t("Jogo restaurado", "Game restored") : t("Jogo arquivado", "Game archived"))
+        notify(
+            restore ? t("Jogo restaurado", "Game restored") : t("Jogo arquivado", "Game archived"),
+            undo: offerUndo ? game : nil)
     }
     private func afterRemoval(_ game: Game) {
         if cursor == game.id { cursor = nil }

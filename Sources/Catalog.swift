@@ -23,8 +23,9 @@ struct Catalog: View {
                 Button {
                     m.search = ""
                 } label: {
-                    Symbol("xmark.circle.fill", size: 17)
-                }.buttonStyle(.plain).accessibilityLabel(m.t("Limpar busca", "Clear search"))
+                    Symbol("xmark.circle.fill", size: 17).frame(width: 24, height: 24)
+                }.buttonStyle(.plain).accessibilityLabel(m.t("Limpar busca", "Clear search")).candyTip(
+                    m.t("Limpar busca", "Clear search"))
             }
         }.padding(.horizontal, 15).frame(width: 240, height: 36).modifier(CandyField(focused: focus))
             .foregroundStyle(c.ink)
@@ -55,7 +56,7 @@ struct Catalog: View {
                             m.toggleArchiveView()
                         } label: {
                             GlyphLabel(m.showingArchive ? m.t("Arquivados", "Archived") : "", "archivebox")
-                        }.buttonStyle(CandyKey(main: m.showingArchive, compact: true, padded: true))
+                        }.buttonStyle(CandyKey(compact: true, padded: true, latched: m.showingArchive))
                             .candyTip(
                                 m.showingArchive ? m.t("Ver jogos", "View games") : m.t("Arquivados", "Archived")
                             )
@@ -98,18 +99,17 @@ struct Catalog: View {
                 VStack(spacing: 16) {
                     Symbol(
                         !m.search.isEmpty ? "magnifyingglass" : favoritesOnly ? "heart" : "folder.badge.plus",
-                        size: 42
-                    )
-                    .foregroundStyle(c.primary)
+                        size: 25
+                    ).emptyIcon(c)
                     Text(
                         !m.search.isEmpty
                             ? m.t("Nenhum resultado", "No results")
                             : favoritesOnly
                                 ? m.t("Nenhum favorito aqui", "No favorites here")
                                 : m.t("Nenhum jogo encontrado", "No games found")
-                    ).font(.space(23, .bold))
+                    ).font(.space(18, .semibold))
                     if !m.search.isEmpty {
-                        Action(m.t("Limpar busca", "Clear search"), "xmark") { m.search = "" }
+                        Action(m.t("Limpar busca", "Clear search"), "xmark", primary: true) { m.search = "" }
                     } else if m.order == .favorites {
                         Action(m.t("Ver todos", "Show all"), "rectangle.stack", primary: true) { m.order = .name }
                     } else if m.page == .stars {
@@ -204,6 +204,7 @@ struct GameTile: View {
                         }
                     }.background(game.system.tint.opacity(0.3)).clipped().contentShape(Rectangle())
                 }.buttonStyle(Tactile()).candyTip(m.t("Jogar ", "Play ") + game.name)
+                    .accessibilityLabel(m.t("Jogar ", "Play ") + game.name)
                 Button {
                     m.favorite(game)
                 } label: {
@@ -212,14 +213,20 @@ struct GameTile: View {
                             favorite ? (c.keyInk == .white ? Color(0xff7392) : Color(0xab1632)) : c.keyInk
                         )
                         .frame(width: 34, height: 34)
-                }.buttonStyle(CandyKey(compact: true, latched: favorite)).padding(10).candyTip(
-                    favorite
-                        ? m.t("Remover dos favoritos", "Remove from favorites")
-                        : m.t("Adicionar aos favoritos", "Add to favorites"))
+                }.buttonStyle(CandyKey(compact: true, latched: favorite)).padding(10)
+                    .accessibilityLabel(
+                        favorite
+                            ? m.t("Remover dos favoritos", "Remove from favorites")
+                            : m.t("Favoritar", "Add to favorites")
+                    )
+                    .accessibilityAddTraits(favorite ? .isSelected : []).candyTip(
+                        favorite
+                            ? m.t("Remover dos favoritos", "Remove from favorites")
+                            : m.t("Adicionar aos favoritos", "Add to favorites"))
             }
             VStack(alignment: .leading, spacing: 9) {
                 Text(m.prefs.short(game.system).uppercased() + "  ·  " + game.ext).font(
-                    .space(12, selected ? .medium : .regular)
+                    .mono(12, active: selected)
                 ).lineLimit(1).foregroundStyle(c.dim)
                 Text(game.name).font(.space(16, selected ? .bold : .regular)).lineLimit(2, reservesSpace: true)
                     .contentShape(Rectangle()).onTapGesture {
@@ -326,12 +333,24 @@ struct TrashConfirmation: View {
             CandySeparator()
             HStack {
                 Button(m.t("Cancelar", "Cancel")) { m.deletion = nil }
-                    .buttonStyle(CandyKey(main: !m.trashSelected, padded: true)).keyboardShortcut(.cancelAction)
+                    .buttonStyle(CandyKey(padded: true)).keyboardShortcut(.cancelAction)
+                    .overlay {
+                        if !m.trashSelected {
+                            RoundedRectangle(cornerRadius: 13).inset(by: -3).stroke(m.palette.ink, lineWidth: 2)
+                                .allowsHitTesting(false)
+                        }
+                    }
                 Spacer()
                 Button(m.t("Mover para o Lixo", "Move to Trash")) { m.confirmDelete() }
-                    .buttonStyle(CandyKey(main: m.trashSelected, padded: true))
+                    .buttonStyle(CandyKey(main: true, danger: true, padded: true))
+                    .overlay {
+                        if m.trashSelected {
+                            RoundedRectangle(cornerRadius: 13).inset(by: -3).stroke(m.palette.ink, lineWidth: 2)
+                                .allowsHitTesting(false)
+                        }
+                    }
             }
-        }.padding(20).plate(m.palette).padding(12).frame(width: 480)
-            .candyPanel(m.palette, header: 0, radius: 24, rim: 5).environment(\.candy, m.palette)
+        }.padding(20).plate(m.palette).padding(m.palette.dialogWall).frame(width: 480)
+            .candyPanel(m.palette, header: 0, rim: 5).environment(\.candy, m.palette)
     }
 }

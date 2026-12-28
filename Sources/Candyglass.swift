@@ -13,29 +13,14 @@ struct CandyDesk: View {
     var body: some View {
         Canvas { ctx, size in
             ctx.fill(Path(CGRect(origin: .zero, size: size)), with: .color(c.desk))
-            for end in [false, true] {
-                let r = min(size.width * 0.5, end ? 380 : 490)
-                var dots = Path()
-                for i in 0...Int(r / 4) {
-                    for j in 0...Int(r / 4) {
-                        let x = CGFloat(i * 4 + (j % 2) * 2)
-                        let y = CGFloat(j * 4)
-                        let w = min(2.85, (1 - hypot(x, y) / r) * 4)
-                        guard w > 0.18 else { break }
-                        let p = CGPoint(x: end ? size.width - x : x, y: end ? y : size.height - y)
-                        dots.addEllipse(in: CGRect(x: p.x - w / 2, y: p.y - w / 2, width: w, height: w))
-                    }
-                }
-                ctx.fill(dots, with: .color((end ? c.shell : c.primary).opacity(0.85)))
-            }
-            for i in stride(from: 8, through: Int(size.width), by: 64) {
-                for j in stride(from: 8, through: Int(size.height), by: 64) {
+            for i in stride(from: 42, through: Int(size.width), by: 84) {
+                for j in stride(from: 42, through: Int(size.height), by: 84) {
                     var cross = Path()
-                    cross.move(to: CGPoint(x: i - 9, y: j))
-                    cross.addLine(to: CGPoint(x: i + 9, y: j))
-                    cross.move(to: CGPoint(x: i, y: j - 9))
-                    cross.addLine(to: CGPoint(x: i, y: j + 9))
-                    ctx.stroke(cross, with: .color(.white.opacity(0.09)), lineWidth: 4)
+                    cross.move(to: CGPoint(x: i - 17, y: j))
+                    cross.addLine(to: CGPoint(x: i + 17, y: j))
+                    cross.move(to: CGPoint(x: i, y: j - 17))
+                    cross.addLine(to: CGPoint(x: i, y: j + 17))
+                    ctx.stroke(cross, with: .color(.white.opacity(0.085)), lineWidth: 8)
                 }
             }
         }.allowsHitTesting(false)
@@ -89,9 +74,16 @@ struct CandyCase: View {
                         }
                     }
                 }
-            }.blur(radius: 0.4).opacity(opaque ? 0 : 0.88)
+            }.blur(radius: c.frost * c.frost * 8).opacity(opaque ? 0 : c.detail * 0.8)
             VStack(spacing: 0) {
-                c.top.opacity(c.density).frame(height: header)
+                c.top.opacity(c.density).overlay {
+                    // Keep header labels legible over high-luminance plastic.
+                    if c.id == "Bondi" {
+                        Color.black.opacity(0.39)
+                    } else if ["Lime", "Atomic Purple", "Tangerine"].contains(c.id) {
+                        Color.black.opacity(0.12)
+                    }
+                }.frame(height: header)
                 c.bay.opacity(c.opacity)
             }
             LinearGradient(
@@ -101,100 +93,23 @@ struct CandyCase: View {
     }
 }
 
-struct Mould: View {
-    let radius: CGFloat
-    var body: some View {
-        let shape = RoundedRectangle(cornerRadius: radius, style: .circular)
-        ZStack {
-            shape.strokeBorder(.black.opacity(0.5), lineWidth: 1)
-            shape.inset(by: 1).strokeBorder(.white.opacity(0.20), lineWidth: 1.5)
-            shape.inset(by: 3).strokeBorder(.white.opacity(0.30), lineWidth: 6).blur(radius: 4)
-            shape.inset(by: 5).strokeBorder(
-                LinearGradient(
-                    colors: [
-                        .white.opacity(0.66), .white.opacity(0.12), .white.opacity(0.32), .white.opacity(0.08),
-                        .white.opacity(0.40),
-                    ], startPoint: .top, endPoint: .bottom), lineWidth: 4
-            ).blur(radius: 3)
-            Canvas { ctx, size in
-                for right in [true, false] {
-                    for bottom in [true, false] {
-                        var corner = ctx
-                        corner.translateBy(x: right ? size.width : 0, y: bottom ? size.height : 0)
-                        corner.scaleBy(x: right ? -1 : 1, y: bottom ? -1 : 1)
-                        let k = radius * 0.55
-                        corner.stroke(
-                            Path(ellipseIn: CGRect(x: k - 4.8, y: k - 4.8, width: 9.6, height: 9.6)),
-                            with: .color(.white.opacity(0.36)), lineWidth: 3)
-                        corner.fill(
-                            Path(ellipseIn: CGRect(x: k - 3.3, y: k - 3.3, width: 6.6, height: 6.6)),
-                            with: .color(.black.opacity(0.24)))
-                        for val in [radius + 8, radius + 21] {
-                            corner.fill(
-                                Path(CGRect(x: val, y: 0, width: 3, height: 12)),
-                                with: .color(.white.opacity(0.32)))
-                            corner.fill(
-                                Path(CGRect(x: 0, y: val, width: 12, height: 3)),
-                                with: .color(.white.opacity(0.32)))
-                        }
-                    }
-                }
-            }
-        }.clipShape(shape).allowsHitTesting(false)
-    }
-}
-extension View {
-    // The outer rim and the glass have concentric corners. Clip the complete stack
-    // before the window server derives its shadow from the alpha channel.
-    func candyPanel(_ c: Candy, header: CGFloat, radius: CGFloat = 29, rim: CGFloat = 6) -> some View {
-        let inner = RoundedRectangle(cornerRadius: radius, style: .circular)
-        let outer = RoundedRectangle(cornerRadius: radius + rim, style: .circular)
-        return background(CandyCase(c: c, header: header)).clipShape(inner)
-            .overlay(Mould(radius: radius)).padding(rim)
-            .background(c.desk).compositingGroup().clipShape(outer)
-    }
-    func candyCase(_ c: Candy, header: CGFloat, radius: CGFloat = 34) -> some View {
-        background(CandyCase(c: c, header: header)).clipShape(
-            RoundedRectangle(cornerRadius: radius, style: .circular)
-        )
-        .overlay(Mould(radius: radius))
-        .background(
-            RoundedRectangle(cornerRadius: radius, style: .circular).fill(.black.opacity(0.52)).blur(radius: 9)
-                .offset(y: 5))
-    }
-    func plate(_ c: Candy, radius: CGFloat = 16) -> some View {
-        let shape = RoundedRectangle(cornerRadius: radius)
-        return background {
-            shape.fill(c.plate)
-            shape.fill(
-                LinearGradient(
-                    colors: [.black.opacity(c.dark ? 0.13 : 0.02), .clear, .white.opacity(c.dark ? 0.038 : 0.14)],
-                    startPoint: .top, endPoint: .bottom))
-            shape.fill(EllipticalGradient(colors: [.white.opacity(0.055), .clear], center: .topLeading))
-        }.clipShape(shape)
-            .overlay(shape.inset(by: 1).strokeBorder(.white.opacity(0.13)))
-            .overlay(shape.strokeBorder(.black.opacity(0.85)))
-            .background(shape.stroke(.white.opacity(0.27)).blur(radius: 0.6).offset(y: 0.8))
-            .foregroundStyle(c.ink).environment(\.colorScheme, c.dark ? .dark : .light)
-    }
-}
-
 struct CandyKey: ButtonStyle {
     @Environment(\.candy) private var c
     @Environment(\.accessibilityReduceMotion) private var reduce
     @Environment(\.isEnabled) private var enabled
     var main = false
+    var danger = false
     var compact = false
     var padded = false
     var latched = false
     func makeBody(configuration: Configuration) -> some View {
         let pressed = configuration.isPressed || latched
         let shape = RoundedRectangle(cornerRadius: compact ? 8 : 11, style: .circular)
-        let ink = main ? c.primaryInk : c.keyInk
-        let fill = main ? c.primary : c.key
+        let ink = danger ? c.dangerInk : main ? c.primaryInk : c.keyInk
+        let fill = danger ? c.danger : main ? c.primary : c.key
         let darkKey = ink == Color.white
-        let upper = main ? c.primary : c.keyA
-        let lower = main ? c.primary : c.keyB
+        let upper = main ? fill : c.keyA
+        let lower = main ? fill : c.keyB
         let seam = Color.black.opacity(main || darkKey ? 0.62 : 0.2)
         let drop: Double = main || darkKey ? 0.60 : 0.20
         let highlight = Color.white.opacity(main || darkKey ? 0.18 : 0.75)
@@ -203,7 +118,7 @@ struct CandyKey: ButtonStyle {
         return configuration.label
             .font(.space(13, enabled && (main || latched) ? .semibold : .regular))
             .padding(.horizontal, padded ? 13 : 0).frame(minHeight: padded ? 32 : 0)
-            .foregroundStyle(main ? ink : (darkKey ? Color(0xe4e4e1) : Color(0x2b2b2f)))
+            .foregroundStyle(main ? ink : (darkKey ? Color(0xf2f2ef) : Color(0x151517)))
             .background {
                 ZStack {
                     if !pressed {
@@ -215,7 +130,8 @@ struct CandyKey: ButtonStyle {
                     if main {
                         shape.fill(
                             EllipticalGradient(
-                                colors: [.white.opacity(0.14), .clear], center: .top, startRadiusFraction: 0,
+                                colors: [.white.opacity(ink == .white ? 0 : 0.10), .clear], center: .top,
+                                startRadiusFraction: 0,
                                 endRadiusFraction: 1.3))
                     }
                     if pressed {

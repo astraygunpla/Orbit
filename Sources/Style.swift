@@ -63,7 +63,7 @@ struct Brand: View {
         let mark = Image(nsImage: Art.named("OrbitLogo", "svg")).renderingMode(.template).resizable()
         // Cast the shadow from the negative space, then clip it inside the lettering.
         c.board.overlay(c.top.opacity(c.density)).saturation(1.12)
-            .overlay(Color.black.opacity(0.14))
+            .overlay(Color.black.opacity(c.id == "Bondi" ? 0.64 : 0.24))
             .overlay {
                 Color.black.overlay {
                     mark.blur(radius: 1.45).offset(y: 1.7).blendMode(.destinationOut)

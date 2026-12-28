@@ -1,7 +1,7 @@
 #!/bin/bash
 set -eu
 cd "$(dirname "$0")"
-out="${1:-..}/Orbit.app/Contents"
+out="${1:-build}/Orbit.app/Contents"
 mkdir -p "$out/MacOS" "$out/Resources"
 cp Info.plist "$out/"
 cp -R Art/* "$out/Resources/"

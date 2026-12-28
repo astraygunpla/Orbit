@@ -23,7 +23,7 @@ private struct CandyMenu: View {
     let items: [CandyChoice]
     let c: Candy
     let width: CGFloat
-    var height: CGFloat { CGFloat(items.count * 33 + items.filter { $0.divider }.count * 8 + 16) }
+    var height: CGFloat { CGFloat(items.count * 33 + items.filter { $0.divider }.count * 8 + 26) }
     var body: some View {
         ScrollViewReader { proxy in
             CandyScroll {
@@ -63,17 +63,11 @@ private struct CandyMenu: View {
                     }
                 }
             }.onChange(of: popup.focus, initial: true) { _, idx in if idx >= 0 { proxy.scrollTo(idx) } }
-        }.padding(8).frame(width: width, height: min(316, height))
-            .background(c.plate.opacity(0.96), in: RoundedRectangle(cornerRadius: 11))
-            .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 11))
-            .overlay {
-                let rim = RoundedRectangle(cornerRadius: 11)
-                rim.strokeBorder(
-                    LinearGradient(
-                        colors: [.white.opacity(0.52), c.shell.opacity(0.4), c.shell], startPoint: .topLeading,
-                        endPoint: .bottomTrailing), lineWidth: 1.3)
-                rim.strokeBorder(c.shell.opacity(0.55), lineWidth: 4).blur(radius: 3).clipShape(rim)
-            }
+        }.padding(5).plate(c)
+            .padding(7).padding(.bottom, 1.4).frame(width: width, height: min(316, height))
+            .background(c.shell.opacity(0.62), in: RoundedRectangle(cornerRadius: 16))
+            .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 16))
+            .overlay(Mould(c: c, wall: 7))
             .foregroundStyle(c.ink).environment(\.candy, c)
     }
 }
@@ -181,7 +175,7 @@ private struct CandyMenu: View {
         close()
         owner = token
         let point = NSEvent.mouseLocation
-        let text = Text(title.uppercased()).font(.space(12, .semibold)).tracking(1.05).foregroundStyle(.white)
+        let text = Text(title.uppercased()).font(.mono(12, active: true)).tracking(1.05).foregroundStyle(.white)
             .lineLimit(1).truncationMode(.middle).padding(.horizontal, 9).padding(.vertical, 5)
             .background(
                 LinearGradient(
@@ -306,9 +300,15 @@ private struct ContextLocator: ViewModifier {
                 guard requested, let card else { return }
                 // The grid can materialize a lazy cell after the scroll request.
                 await Task.yield()
-                guard !Task.isCancelled, card.m.menuTarget == card.game.id,
-                    let window = anchor.window
-                else { return }
+                for _ in 0..<30 where anchor.window == nil || anchor.bounds.isEmpty {
+                    guard !Task.isCancelled, card.m.menuTarget == card.game.id else { return }
+                    try? await Task.sleep(for: .milliseconds(16))
+                }
+                guard !Task.isCancelled, card.m.menuTarget == card.game.id else { return }
+                guard let window = anchor.window, !anchor.bounds.isEmpty else {
+                    card.m.menuTarget = nil
+                    return
+                }
                 anchor.scrollToVisible(anchor.bounds)
                 window.contentView?.layoutSubtreeIfNeeded()
                 let bounds = anchor.convert(anchor.bounds, to: nil)
