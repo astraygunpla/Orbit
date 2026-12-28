@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleDevelopmentRegion</key>
+	<string>pt_BR</string>
+	<key>CFBundleDisplayName</key>
+	<string>Orbit</string>
+	<key>CFBundleExecutable</key>
+	<string>Orbit</string>
+	<key>CFBundleIconFile</key>
+	<string>Orbit.icns</string>
+	<key>CFBundleIdentifier</key>
+	<string>local.orbit.launcher</string>
+	<key>CFBundleName</key>
+	<string>Orbit</string>
+	<key>CFBundlePackageType</key>
+	<string>APPL</string>
+	<key>CFBundleShortVersionString</key>
+	<string>1.9</string>
+	<key>CFBundleVersion</key>
+	<string>13</string>
+	<key>LSMinimumSystemVersion</key>
+	<string>14.0</string>
+	<key>NSDocumentsFolderUsageDescription</key>
+	<string>O Orbit precisa listar os jogos da biblioteca em Documentos.</string>
+	<key>NSDownloadsFolderUsageDescription</key>
+	<string>O Orbit precisa listar os jogos nas pastas da sua biblioteca em Downloads.</string>
+	<key>NSHighResolutionCapable</key>
+	<true/>
+</dict>
+</plist>
