@@ -8,7 +8,7 @@ struct OrbitSettings: View {
     private var c: Candy { m.palette }
     private var nav: NavigationConfig { m.navigation }
     private var gamepad: Bool { m.deviceTab == 0 }
-    func tab(_ i: SettingsTab, _ label: String, _ symbol: String) -> some View {
+    func tab(_ i: SettingsTab, _ label: String, _ symbol: OrbitIcon) -> some View {
         CandyTab(label: label, icon: symbol, active: m.preferencesTab == i, ink: c.ink, lamp: c.lamp) {
             m.preferencesTab = i
             if i == .platforms && m.expandedPlatform == nil { m.expandedPlatform = m.filter ?? m.currentPlatform }
@@ -22,15 +22,15 @@ struct OrbitSettings: View {
                     CandyVents().frame(width: 120)
                     Spacer()
                 }.frame(maxHeight: .infinity).overlay(WindowHandle())
-                Icon("xmark", m.t("Fechar", "Close"), close)
+                Icon(.close, m.t("Fechar", "Close"), close)
             }.padding(.horizontal, c.dialogWall + 10).padding(.top, 10).frame(height: 68).foregroundStyle(c.barInk)
             VStack(alignment: .leading, spacing: 9) {
                 HStack(spacing: 2) {
-                    tab(.general, m.t("Geral", "General"), "gearshape")
-                    tab(.navigation, m.t("Navegação", "Navigation"), "gamecontroller")
-                    tab(.files, m.t("Arquivos", "Files"), "folder")
-                    tab(.platforms, m.t("Plataformas", "Platforms"), "square.stack.3d.up")
-                    tab(.themes, m.t("Temas", "Themes"), "paintpalette")
+                    tab(.general, m.t("Geral", "General"), .settings)
+                    tab(.navigation, m.t("Navegação", "Navigation"), .gamepad)
+                    tab(.files, m.t("Arquivos", "Files"), .folder)
+                    tab(.platforms, m.t("Plataformas", "Platforms"), .platforms)
+                    tab(.themes, m.t("Temas", "Themes"), .theme)
                 }
                 CandySeparator()
                 if m.preferencesTab == .platforms, let id = m.editingPlatform {
@@ -50,14 +50,14 @@ struct OrbitSettings: View {
                             Button {
                                 m.newPlatform()
                             } label: {
-                                GlyphLabel(m.t("Nova plataforma", "New platform"), "plus")
+                                GlyphLabel(m.t("Nova plataforma", "New platform"), .add)
                             }.buttonStyle(CandyKey(compact: true, padded: true))
                         }
                         if m.preferencesTab == .files {
                             Button {
                                 m.chooseFolders()
                             } label: {
-                                GlyphLabel(m.t("Adicionar pasta…", "Add folder…"), "folder.badge.plus")
+                                GlyphLabel(m.t("Adicionar pasta…", "Add folder…"), .folderAdd)
                             }.buttonStyle(CandyKey(compact: true, padded: true))
                         }
                         if m.preferencesTab == .themes && m.pendingTheme != nil {
@@ -90,7 +90,7 @@ struct OrbitSettings: View {
     var generalView: some View {
         VStack(spacing: 15) {
             HStack {
-                GlyphLabel(m.t("Idioma", "Language"), "globe")
+                GlyphLabel(m.t("Idioma", "Language"), .language)
                 Spacer()
                 CandySegments(
                     labels: ["Português", "English"],
@@ -108,7 +108,7 @@ struct OrbitSettings: View {
                         m.save()
                     })
             ) {
-                GlyphLabel(m.t("Sons da interface", "Interface sounds"), "speaker.wave.2")
+                GlyphLabel(m.t("Sons da interface", "Interface sounds"), .sound)
             }.toggleStyle(CandySwitch())
         }.padding(16).background(c.sheet, in: RoundedRectangle(cornerRadius: 13))
     }

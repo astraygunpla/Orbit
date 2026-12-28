@@ -26,12 +26,12 @@ struct Options: View {
                     .candyTip(m.prefs.name(system))
                 CandyVents().frame(maxWidth: 100).padding(.leading, 10)
                 Spacer()
-                Icon("xmark", m.t("Fechar", "Close")) { m.panel = nil }
+                Icon(.close, m.t("Fechar", "Close")) { m.panel = nil }
             }.padding(.horizontal, 26).padding(.top, 6).frame(height: 68).foregroundStyle(c.barInk)
             VStack(alignment: .leading, spacing: 16) {
                 VStack(alignment: .leading, spacing: 12) {
                     HStack {
-                        GlyphLabel(m.t("Capa", "Cover"), "photo").font(.space(16, .bold))
+                        GlyphLabel(m.t("Capa", "Cover"), .cover).font(.space(16, .bold))
                         Spacer()
                         if cover != nil {
                             Button(m.t("Restaurar", "Reset")) {
@@ -48,7 +48,7 @@ struct Options: View {
                             }
                         }
                     }
-                    if invalidCover { GlyphLabel(m.unreadableCover, "exclamationmark.triangle") }
+                    if invalidCover { GlyphLabel(m.unreadableCover, .warning) }
                     Artwork(system: system, override: cover).id(revision).frame(height: 173).clipShape(
                         RoundedRectangle(cornerRadius: 12))
                 }

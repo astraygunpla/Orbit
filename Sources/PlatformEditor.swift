@@ -84,7 +84,7 @@ struct PlatformEditor: View {
                 }.font(.space(13)).foregroundStyle(c.dim)
                 CandySeparator()
                 HStack {
-                    GlyphLabel(m.t("Emulador", "Emulator"), "gamecontroller")
+                    GlyphLabel(m.t("Emulador", "Emulator"), .gamepad)
                     Spacer()
                     CandySelect(emulator.map(appName) ?? m.t("Escolher depois", "Choose later")) {
                         [
@@ -96,7 +96,7 @@ struct PlatformEditor: View {
                                 CandyChoice(appName(path), checked: emulator == path) { emulator = path }
                             } + [
                                 CandyChoice(
-                                    m.t("Outro aplicativo…", "Other application…"), "folder", divider: true
+                                    m.t("Outro aplicativo…", "Other application…"), .folder, divider: true
                                 ) {
                                     if let url = m.pickEmulator(title) { emulator = url.path }
                                 }
@@ -106,7 +106,7 @@ struct PlatformEditor: View {
                 HStack {
                     GlyphLabel(
                         creating ? m.t("Pasta de jogos", "Game folder") : m.t("Adicionar pasta", "Add folder"),
-                        "folder"
+                        .folder
                     ).fixedSize()
                     Spacer()
                     if let folder {
@@ -114,7 +114,7 @@ struct PlatformEditor: View {
                         Button {
                             self.folder = nil
                         } label: {
-                            Symbol("xmark", size: 14)
+                            Symbol(.close, size: 14)
                         }
                         .buttonStyle(Tactile()).accessibilityLabel(m.t("Limpar seleção", "Clear selection"))
                     }

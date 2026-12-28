@@ -51,7 +51,7 @@ struct PlatformSettings: View {
         VStack(alignment: .leading, spacing: 14) {
             if s == .mac {
                 HStack(spacing: 12) {
-                    Symbol("apple.logo", size: 34)
+                    Symbol(.display, size: 34)
                     Text(
                         m.t("O macOS abre jogos em formato .app diretamente.", "macOS opens .app games directly."))
                 }
@@ -67,7 +67,7 @@ struct PlatformSettings: View {
                                 .foregroundStyle(c.dim).candyTip(app)
                         }
                     } else {
-                        Symbol("gamecontroller", size: 34).foregroundStyle(c.dim)
+                        Symbol(.gamepad, size: 34).foregroundStyle(c.dim)
                         Text(m.t("Escolha um emulador compatível.", "Choose a compatible emulator."))
                             .foregroundStyle(c.dim)
                     }
@@ -88,7 +88,7 @@ struct PlatformSettings: View {
                                     checked: m.prefs.selected[s.id] == path
                                 ) { m.setEmulator(s, path) }
                             } + [
-                                CandyChoice(m.t("Outro aplicativo…", "Other application…"), "folder") {
+                                CandyChoice(m.t("Outro aplicativo…", "Other application…"), .folder) {
                                     m.chooseApp(s)
                                 }
                             ]
@@ -131,7 +131,7 @@ struct PlatformSettings: View {
                         Button {
                             m.editingPlatform = s
                         } label: {
-                            GlyphLabel(m.t("Editar", "Edit"), "pencil")
+                            GlyphLabel(m.t("Editar", "Edit"), .edit)
                         }.buttonStyle(CandyKey(compact: true, padded: true))
                     }
                     Button {
@@ -139,7 +139,7 @@ struct PlatformSettings: View {
                     } label: {
                         GlyphLabel(
                             m.prefs.customPlatforms?[s.id] == nil
-                                ? m.t("Excluir plataforma", "Delete platform") : m.t("Excluir", "Delete"), "trash")
+                                ? m.t("Excluir plataforma", "Delete platform") : m.t("Excluir", "Delete"), .trash)
                     }.buttonStyle(CandyKey(compact: true, padded: true)).lift()
                 }
             }
@@ -163,7 +163,7 @@ private struct CandyAccordionHeader: View {
                 Text(title).lineLimit(1).font(.space(14, expanded && status == nil ? .semibold : .regular))
                 Spacer()
                 if let status { Text(status).font(.space(12, .regular)).foregroundStyle(c.dim) }
-                Symbol("chevron.down", size: 14).foregroundStyle(c.dim).rotationEffect(
+                Symbol(.down, size: 14).foregroundStyle(c.dim).rotationEffect(
                     .degrees(expanded ? 180 : 0))
             }.padding(.horizontal, 13).frame(height: 38)
                 .background(hover ? c.sheet : Color.clear, in: shape)

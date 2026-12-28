@@ -2,12 +2,12 @@ import SwiftUI
 
 struct CandyChoice {
     let title: String
-    let symbol: String?
+    let symbol: OrbitIcon?
     let checked: Bool
     let divider: Bool
     let action: () -> Void
     init(
-        _ title: String, _ symbol: String? = nil, checked: Bool = false, divider: Bool = false,
+        _ title: String, _ symbol: OrbitIcon? = nil, checked: Bool = false, divider: Bool = false,
         action: @escaping () -> Void
     ) {
         self.title = title
@@ -282,7 +282,7 @@ struct CandySelect: View {
             HStack(spacing: 10) {
                 Text(title).font(.space(13, open ? .semibold : .regular)).lineLimit(1).truncationMode(.middle)
                 Spacer(minLength: 0)
-                Symbol("chevron.down", size: 12).rotationEffect(.degrees(open ? 180 : 0))
+                Symbol(.down, size: 12).rotationEffect(.degrees(open ? 180 : 0))
             }.padding(.horizontal, 13).frame(height: 30)
         }.background(PopupAnchor(view: anchor)).buttonStyle(CandyKey(compact: true)).lift()
             .accessibilityValue(title)

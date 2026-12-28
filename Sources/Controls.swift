@@ -118,7 +118,7 @@ struct CandySwitch: ToggleStyle {
                     if on { well.inset(by: 2).fill(c.primary) }
                     well.stroke(.black.opacity(0.8), lineWidth: 4).blur(radius: 2).clipShape(well)
                     well.strokeBorder(.black.opacity(0.75))
-                    Symbol(on ? "checkmark" : "xmark", size: 11).foregroundStyle(
+                    Symbol(on ? .confirm : .close, size: 11).foregroundStyle(
                         on ? c.primaryInk : Color.white.opacity(0.65)
                     ).offset(x: on ? -11 : 11)
                     RoundedRectangle(cornerRadius: 6).fill(

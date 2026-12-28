@@ -41,21 +41,26 @@ extension Text {
     }
 }
 struct Symbol: View {
-    let name: String
+    let name: OrbitIcon
     let size: CGFloat
-    init(_ name: String, size: CGFloat = 18) {
+    init(_ name: OrbitIcon, size: CGFloat = 18) {
         self.name = name
         self.size = size
     }
     var body: some View {
-        Image(systemName: name).font(.system(size: size * 0.82, weight: .medium)).frame(width: size, height: size)
+        Image(nsImage: name.image)
+            .renderingMode(.template)
+            .resizable()
+            .interpolation(.high)
+            .frame(width: size, height: size)
             .accessibilityHidden(true)
     }
 }
 struct GlyphLabel: View {
-    let text: String, icon: String
+    let text: String
+    let icon: OrbitIcon
     let size: CGFloat
-    init(_ text: String, _ icon: String, size: CGFloat = 17) {
+    init(_ text: String, _ icon: OrbitIcon, size: CGFloat = 17) {
         self.text = text
         self.icon = icon
         self.size = size

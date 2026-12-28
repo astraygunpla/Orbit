@@ -7,7 +7,7 @@ struct Catalog: View {
     private var favoritesOnly: Bool { m.page == .stars || m.order == .favorites }
     private var searchField: some View {
         HStack(spacing: 10) {
-            Symbol("magnifyingglass", size: 18)
+            Symbol(.search, size: 18)
             TextField(
                 m.showingArchive
                     ? m.t("Buscar arquivados", "Search archive") : m.t("Buscar jogos", "Search games"),
@@ -23,7 +23,7 @@ struct Catalog: View {
                 Button {
                     m.search = ""
                 } label: {
-                    Symbol("xmark.circle.fill", size: 17).frame(width: 24, height: 24)
+                    Symbol(.clear, size: 17).frame(width: 24, height: 24)
                 }.buttonStyle(.plain).accessibilityLabel(m.t("Limpar busca", "Clear search")).candyTip(
                     m.t("Limpar busca", "Clear search"))
             }
@@ -47,7 +47,7 @@ struct Catalog: View {
         VStack(alignment: .leading, spacing: 20) {
             if let platform = m.platformList {
                 HStack(spacing: 12) {
-                    Icon("chevron.left", m.t("Voltar", "Back")) { m.handle(.back) }
+                    Icon(.back, m.t("Voltar", "Back")) { m.handle(.back) }
                     searchField
                     sortSegments
                     Spacer(minLength: 0)
@@ -55,7 +55,7 @@ struct Catalog: View {
                         Button {
                             m.toggleArchiveView()
                         } label: {
-                            GlyphLabel(m.showingArchive ? m.t("Arquivados", "Archived") : "", "archivebox")
+                            GlyphLabel(m.showingArchive ? m.t("Arquivados", "Archived") : "", .archive)
                         }.buttonStyle(CandyKey(compact: true, padded: true, latched: m.showingArchive))
                             .candyTip(
                                 m.showingArchive ? m.t("Ver jogos", "View games") : m.t("Arquivados", "Archived")
@@ -66,11 +66,11 @@ struct Catalog: View {
                 }
             } else {
                 HStack(spacing: 12) {
-                    Icon("chevron.left", m.t("Voltar às plataformas", "Back to platforms")) { m.go(.home) }
+                    Icon(.back, m.t("Voltar às plataformas", "Back to platforms")) { m.go(.home) }
                     Text(m.pageTitle(m.page)).font(.space(29, .bold))
                     Spacer()
                     searchField
-                    Icon("folder", m.t("Pastas de jogos", "Game folders")) {
+                    Icon(.folder, m.t("Pastas de jogos", "Game folders")) {
                         m.settings(.files)
                     }
                 }
@@ -98,7 +98,7 @@ struct Catalog: View {
             } else if list.isEmpty {
                 VStack(spacing: 16) {
                     Symbol(
-                        !m.search.isEmpty ? "magnifyingglass" : favoritesOnly ? "heart" : "folder.badge.plus",
+                        !m.search.isEmpty ? .search : favoritesOnly ? .heart : .folderAdd,
                         size: 25
                     ).emptyIcon(c)
                     Text(
@@ -109,20 +109,20 @@ struct Catalog: View {
                                 : m.t("Nenhum jogo encontrado", "No games found")
                     ).font(.space(18, .semibold))
                     if !m.search.isEmpty {
-                        Action(m.t("Limpar busca", "Clear search"), "xmark", primary: true) { m.search = "" }
+                        Action(m.t("Limpar busca", "Clear search"), .close, primary: true) { m.search = "" }
                     } else if m.order == .favorites {
-                        Action(m.t("Ver todos", "Show all"), "rectangle.stack", primary: true) { m.order = .name }
+                        Action(m.t("Ver todos", "Show all"), .library, primary: true) { m.order = .name }
                     } else if m.page == .stars {
                         Text(
                             m.t(
                                 "Clique no coração de um jogo para salvá-lo aqui.",
                                 "Click the heart on a game to save it here.")
                         ).foregroundStyle(c.dim)
-                        Action(m.t("Ver biblioteca", "View library"), "rectangle.stack.fill", primary: true) {
+                        Action(m.t("Ver biblioteca", "View library"), .library, primary: true) {
                             m.go(.games)
                         }
                     } else {
-                        Action(m.t("Adicionar pasta", "Add folder"), "folder.badge.plus", primary: true) {
+                        Action(m.t("Adicionar pasta", "Add folder"), .folderAdd, primary: true) {
                             m.settings(.files)
                         }
                     }
@@ -208,7 +208,7 @@ struct GameTile: View {
                 Button {
                     m.favorite(game)
                 } label: {
-                    Symbol(favorite ? "heart.fill" : "heart", size: 20)
+                    Symbol(favorite ? .favorite : .heart, size: 20)
                         .foregroundStyle(
                             favorite ? (c.keyInk == .white ? Color(0xff7392) : Color(0xab1632)) : c.keyInk
                         )
@@ -237,7 +237,7 @@ struct GameTile: View {
                     Button {
                         m.start(game)
                     } label: {
-                        GlyphLabel(m.t("Jogar", "Play"), "play.fill").fixedSize().font(
+                        GlyphLabel(m.t("Jogar", "Play"), .play).fixedSize().font(
                             .space(13, selected ? .bold : .regular))
                     }.buttonStyle(CandyKey(main: selected, compact: true, padded: true)).lift()
                     Spacer()
@@ -246,7 +246,7 @@ struct GameTile: View {
                     } label: {
                         HStack(spacing: 5) {
                             Text(player).lineLimit(1)
-                            Symbol("chevron.down", size: 13)
+                            Symbol(.down, size: 13)
                         }
                         .font(.space(12)).foregroundStyle(c.dim).frame(height: 32)
                     }.buttonStyle(Tactile()).lift()
@@ -256,27 +256,27 @@ struct GameTile: View {
             .candyMenu(card: m.platformList == nil ? nil : GameMenuTarget(m: m, game: game)) {
                 if m.platformList != nil { return m.gameChoices(game) }
                 var choices = [
-                    CandyChoice(m.t("Jogar", "Play"), "play.fill") { m.start(game) },
+                    CandyChoice(m.t("Jogar", "Play"), .play) { m.start(game) },
                     CandyChoice(
                         favorite
                             ? m.t("Remover dos favoritos", "Remove from favorites")
                             : m.t("Adicionar aos favoritos", "Add to favorites"),
-                        favorite ? "heart.slash" : "heart", divider: true
+                        favorite ? .unfavorite : .heart, divider: true
                     ) { m.favorite(game) },
-                    CandyChoice(m.t("Trocar capa…", "Change cover…"), "photo") { m.chooseArt(game: game) },
+                    CandyChoice(m.t("Trocar capa…", "Change cover…"), .cover) { m.chooseArt(game: game) },
                 ]
                 if m.prefs.covers[game.path] != nil {
                     choices.append(
-                        CandyChoice(m.t("Restaurar capa", "Reset cover"), "arrow.counterclockwise") {
+                        CandyChoice(m.t("Restaurar capa", "Reset cover"), .restore) {
                             m.prefs.covers[game.path] = nil
                             m.save()
                         })
                 }
                 return choices + [
-                    CandyChoice(m.t("Mostrar no Finder", "Show in Finder"), "folder", divider: true) {
+                    CandyChoice(m.t("Mostrar no Finder", "Show in Finder"), .folder, divider: true) {
                         NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: game.path)])
                     },
-                    CandyChoice(m.t("Configurar plataforma", "Configure platform"), "slider.horizontal.3") {
+                    CandyChoice(m.t("Configurar plataforma", "Configure platform"), .tune) {
                         m.setup(game.system)
                     },
                 ]
@@ -290,13 +290,13 @@ extension Model {
         var items = [
             CandyChoice(
                 liked ? t("Remover dos favoritos", "Remove from favorites") : t("Favoritar", "Add to favorites"),
-                liked ? "heart.slash" : "heart"
+                liked ? .unfavorite : .heart
             ) { self.favorite(game) },
-            CandyChoice(t("Trocar capa…", "Change cover…"), "photo") { self.chooseArt(game: game) },
+            CandyChoice(t("Trocar capa…", "Change cover…"), .cover) { self.chooseArt(game: game) },
         ]
         if prefs.covers[game.path] != nil {
             items.append(
-                CandyChoice(t("Restaurar capa", "Reset cover"), "arrow.counterclockwise") {
+                CandyChoice(t("Restaurar capa", "Reset cover"), .restore) {
                     self.prefs.covers[game.path] = nil
                     self.save()
                 })
@@ -304,12 +304,12 @@ extension Model {
         items.append(
             CandyChoice(
                 isArchived(game) ? t("Desarquivar", "Unarchive") : t("Arquivar", "Archive"),
-                "archivebox", divider: true
+                .archive, divider: true
             ) { self.toggleArchive(game) })
-        items.append(CandyChoice(t("Excluir…", "Delete…"), "trash") { self.requestDelete(game) })
+        items.append(CandyChoice(t("Excluir…", "Delete…"), .trash) { self.requestDelete(game) })
         if !showingArchive && hasArchive(game.system) {
             items.append(
-                CandyChoice(t("Ver arquivados", "View archive"), "tray.full") { self.toggleArchiveView() })
+                CandyChoice(t("Ver arquivados", "View archive"), .inbox) { self.toggleArchiveView() })
         }
         return items
     }
@@ -320,7 +320,7 @@ struct TrashConfirmation: View {
     let game: Game
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            GlyphLabel(m.t("Mover para o Lixo?", "Move to Trash?"), "trash", size: 23).font(.space(19, .bold))
+            GlyphLabel(m.t("Mover para o Lixo?", "Move to Trash?"), .trash, size: 23).font(.space(19, .bold))
             Text(game.name).font(.space(16, .semibold)).lineLimit(2)
             Text(
                 m.t(

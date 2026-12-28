@@ -49,14 +49,14 @@ struct Dashboard: View {
                     .accessibilityAddTraits(current == s ? .isSelected : [])
                     .candyMenu {
                         [
-                            CandyChoice(m.t("Ver jogos", "View games"), "rectangle.stack") {
+                            CandyChoice(m.t("Ver jogos", "View games"), .library) {
                                 m.viewGames(s)
                             },
                             CandyChoice(
                                 m.t("Configurar plataforma…", "Configure platform…"),
-                                "slider.horizontal.3", divider: true
+                                .tune, divider: true
                             ) { m.setup(s) },
-                            CandyChoice(m.t("Adicionar plataforma…", "Add platform…"), "plus") {
+                            CandyChoice(m.t("Adicionar plataforma…", "Add platform…"), .add) {
                                 m.newPlatform()
                             },
                         ]
@@ -85,27 +85,27 @@ struct Banner: View {
                     endPoint: .bottom)
                 VStack(alignment: .leading, spacing: 21) {
                     HStack(spacing: 8) {
-                        Symbol("gamecontroller.fill", size: 21)
+                        Symbol(.gamepad, size: 21)
                         Text(m.countText(games.count)).font(.space(17, .bold))
                     }
                     HStack(spacing: 11) {
                         if games.isEmpty && !m.hasArchive(s) {
-                            Action(m.t("Adicionar pasta", "Add folder"), "folder.badge.plus", primary: true) {
+                            Action(m.t("Adicionar pasta", "Add folder"), .folderAdd, primary: true) {
                                 m.settings(.files)
                             }
                         } else {
-                            Action(m.t("Ver jogos", "View games"), "rectangle.stack.fill", primary: true) {
+                            Action(m.t("Ver jogos", "View games"), .library, primary: true) {
                                 m.viewGames(s)
                             }
                             if games.count == 1, let first = games.first {
-                                Action(m.t("Jogar", "Play"), "play.fill") { m.start(first) }.candyTip(first.name)
+                                Action(m.t("Jogar", "Play"), .play) { m.start(first) }.candyTip(first.name)
                             } else if !games.isEmpty {
-                                Action(m.t("Aleatório", "Random"), "shuffle") {
+                                Action(m.t("Aleatório", "Random"), .shuffle) {
                                     if let game = games.randomElement() { m.start(game) }
                                 }
                             }
                         }
-                        Action("", "ellipsis") { m.setup(s) }.candyTip(
+                        Action("", .more) { m.setup(s) }.candyTip(
                             m.t("Argumentos e capa", "Arguments and cover")
                         )
                         .accessibilityLabel(m.t("Argumentos e capa", "Arguments and cover"))
@@ -128,9 +128,9 @@ struct NoPlatforms: View {
     @ObservedObject var m: Model
     var body: some View {
         VStack(spacing: 18) {
-            Symbol("square.stack.3d.up", size: 25).emptyIcon(m.palette)
+            Symbol(.platforms, size: 25).emptyIcon(m.palette)
             Text(m.t("Nenhuma plataforma ativa", "No active platforms")).font(.space(18, .semibold))
-            Action(m.t("Gerenciar plataformas", "Manage platforms"), "slider.horizontal.3", primary: true) {
+            Action(m.t("Gerenciar plataformas", "Manage platforms"), .tune, primary: true) {
                 m.settings(.platforms)
             }
         }.frame(maxWidth: .infinity, maxHeight: .infinity)

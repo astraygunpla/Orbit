@@ -23,10 +23,10 @@ extension View {
 }
 struct Action: View {
     var title: String
-    var symbol: String
+    var symbol: OrbitIcon
     var primary = false
     var action: () -> Void
-    init(_ title: String, _ symbol: String, primary: Bool = false, action: @escaping () -> Void) {
+    init(_ title: String, _ symbol: OrbitIcon, primary: Bool = false, action: @escaping () -> Void) {
         self.title = title
         self.symbol = symbol
         self.primary = primary
@@ -43,9 +43,10 @@ struct Action: View {
     }
 }
 struct Icon: View {
-    let name: String, hint: String
+    let name: OrbitIcon
+    let hint: String
     let action: () -> Void
-    init(_ name: String, _ hint: String, _ action: @escaping () -> Void) {
+    init(_ name: OrbitIcon, _ hint: String, _ action: @escaping () -> Void) {
         self.name = name
         self.hint = hint
         self.action = action

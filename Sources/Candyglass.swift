@@ -198,7 +198,7 @@ struct ThemeSelector: View {
                                 }
                                 Circle().fill(theme.primary).frame(width: 26, height: 26)
                                     .overlay(Circle().stroke(Color(0x19191c), lineWidth: 2))
-                                if selected { Symbol("checkmark", size: 15).foregroundStyle(theme.primaryInk) }
+                                if selected { Symbol(.confirm, size: 15).foregroundStyle(theme.primaryInk) }
                             }.frame(height: 66).clipShape(RoundedRectangle(cornerRadius: 11)).ring(11)
                                 .overlay(
                                     RoundedRectangle(cornerRadius: 14).inset(by: -3).stroke(

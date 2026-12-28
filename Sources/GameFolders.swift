@@ -23,7 +23,7 @@ struct GameFolders: View {
                 ForEach(m.prefs.folders, id: \.self) { path in
                     VStack(alignment: .leading, spacing: 10) {
                         HStack {
-                            Symbol("folder").foregroundStyle(c.dim)
+                            Symbol(.folder).foregroundStyle(c.dim)
                             Text(URL(fileURLWithPath: path).lastPathComponent).font(.space(16)).lineLimit(1)
                                 .truncationMode(.middle)
                             Spacer()
@@ -40,7 +40,7 @@ struct GameFolders: View {
                                     }
                                 }
                             }.frame(width: 186)
-                            Icon("minus", m.t("Remover da biblioteca", "Remove from library")) {
+                            Icon(.remove, m.t("Remover da biblioteca", "Remove from library")) {
                                 m.prefs.folders.removeAll { $0 == path }
                                 m.prefs.targets[path] = nil
                                 m.save()
@@ -50,7 +50,7 @@ struct GameFolders: View {
                         Text(path).font(.space(12, .regular)).foregroundStyle(c.dim).textSelection(.enabled)
                         if m.library.issues.contains(path) {
                             HStack(alignment: .top) {
-                                Symbol("exclamationmark.triangle.fill", size: 20).foregroundStyle(c.danger)
+                                Symbol(.warning, size: 20).foregroundStyle(c.danger)
                                 Text(
                                     m.t(
                                         "Acesso incompleto. Verifique a pasta ou as permissões do macOS.",

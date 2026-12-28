@@ -6,7 +6,7 @@ struct MainView: View {
     private var barHeight: CGFloat { max(78, c.edge + 56) }
     @ObservedObject var m: Model
     private var c: Candy { m.palette }
-    func headerButton(_ item: HeaderAction, _ icon: String, _ hint: String) -> some View {
+    func headerButton(_ item: HeaderAction, _ icon: OrbitIcon, _ hint: String) -> some View {
         let focused = m.headerFocus == item
         return Icon(icon, hint) { m.performHeader(item) }
             .overlay {
@@ -27,11 +27,11 @@ struct MainView: View {
                     CandyVents().frame(width: min(80, max(0, space.size.width / 2 - 228)))
                 }.frame(height: 22).padding(.leading, 12)
                 HStack(spacing: 8) {
-                    headerButton(.search, "magnifyingglass", m.t("Buscar jogos  ⌘F", "Search games  ⌘F"))
+                    headerButton(.search, .search, m.t("Buscar jogos  ⌘F", "Search games  ⌘F"))
                     headerButton(
-                        .refresh, "arrow.triangle.2.circlepath",
+                        .refresh, .sync,
                         m.t("Atualizar biblioteca  ⌘R", "Refresh library  ⌘R"))
-                    headerButton(.settings, "gearshape", m.t("Configurações  ⌘,", "Settings  ⌘,"))
+                    headerButton(.settings, .settings, m.t("Configurações  ⌘,", "Settings  ⌘,"))
                 }
             }
             HStack(spacing: 3) {
@@ -75,7 +75,7 @@ struct MainView: View {
                 Button {
                     m.settings(.files)
                 } label: {
-                    GlyphLabel(m.t("Verificar pastas", "Check folders"), "exclamationmark.triangle")
+                    GlyphLabel(m.t("Verificar pastas", "Check folders"), .warning)
                 }.buttonStyle(CandyKey(compact: true, padded: true))
             }
             Spacer()
@@ -104,7 +104,7 @@ struct MainView: View {
                 let labels = [
                     m.t("Buscar", "Search"), m.t("Atualizar", "Refresh"), m.t("Configurações", "Settings"),
                 ]
-                if m.pad != nil { Symbol("dpad.fill", size: 18) } else { key("←  →", m.t("Navegar", "Navigate")) }
+                if m.pad != nil { Symbol(.dpad, size: 18) } else { key("←  →", m.t("Navegar", "Navigate")) }
                 gameHint(.accept, labels[focused.rawValue])
                 gameHint(.back, m.t("Voltar", "Back"))
             } else if m.dashboard {
@@ -119,7 +119,7 @@ struct MainView: View {
                 gameHint(.gameMenu, "Menu")
             } else if let pad = m.pad {
                 HStack(spacing: 6) {
-                    Symbol("dpad.fill", size: 18)
+                    Symbol(.dpad, size: 18)
                     Text(m.t("Navegar", "Navigate")).padding(.trailing, 9)
                     Image(systemName: pad.symbol(for: .accept, navigation: m.navigation))
                     Text(m.t("Jogar", "Play")).padding(.trailing, 9)

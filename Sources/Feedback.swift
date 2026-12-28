@@ -58,7 +58,7 @@ struct CandyNotice: View {
             Button {
                 m.notice = nil
             } label: {
-                Symbol("xmark", size: 16).frame(width: 28, height: 28)
+                Symbol(.close, size: 16).frame(width: 28, height: 28)
             }.buttonStyle(Tactile()).accessibilityLabel(m.t("Fechar", "Close")).candyTip(m.t("Fechar", "Close"))
         }.foregroundStyle(c.ink).padding(.leading, 20).padding(.trailing, 10).frame(minHeight: 46)
             .background(c.plate.opacity(0.9), in: Capsule())
@@ -76,7 +76,7 @@ struct CandyAlert: View {
         let c = m.palette
         VStack(alignment: .leading, spacing: 18) {
             HStack(spacing: 12) {
-                Symbol("exclamationmark.triangle.fill", size: 27).foregroundStyle(c.danger)
+                Symbol(.warning, size: 27).foregroundStyle(c.danger)
                 Text(m.error ?? "").font(.space(15, .medium)).fixedSize(horizontal: false, vertical: true)
             }
             CandySeparator()
@@ -111,7 +111,7 @@ struct CandyKbd: View {
 }
 struct CandyTab: View {
     let label: String
-    var icon: String?
+    var icon: OrbitIcon?
     let active: Bool
     let ink: Color
     let lamp: Color

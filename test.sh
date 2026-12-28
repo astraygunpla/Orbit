@@ -8,3 +8,5 @@ swiftc -swift-version 5 Sources/{Library,Art,Model,Gamepad,Palette,Sounds}.swift
 "$temp/pad"
 swiftc -swift-version 5 Sources/{Library,Art,Model,Gamepad,Palette}.swift Tests/CustomCheck.swift -o "$temp/custom"
 "$temp/custom"
+swiftc -swift-version 5 Sources/OrbitIcons.swift Tests/IconsCheck.swift -o "$temp/icons"
+"$temp/icons"
