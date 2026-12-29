@@ -1,21 +1,12 @@
 # Orbit
 
-Orbit is a macOS launcher for your local games and emulators. Browse by platform and start directly in your preferred emulator or Mac native games.
+Orbit is built around your local games and emulators;
+Browse by platform, choose, and start playing.
 
 ![Orbit on Wii, Switch, GameCube and PSP with four Candyglass themes](docs/orbit.png)
 
-*Top row — Atomic Purple and Bondi. Bottom row — Tangerine and Ice.*
 
 [Download Orbit for macOS](https://github.com/astraygunpla/orbit/releases/latest) · macOS 14 or later · Apple silicon and Intel
-
-## Getting started
-
-1. Open the downloaded disk image, drag `Orbit.app` to Applications, then eject the disk image. The build is signed locally and is not notarized by Apple.
-2. In **Settings → Files**, add the folders that contain your games.
-3. In **Settings → Platforms**, choose an installed emulator for each platform.
-4. Select a platform, open **View games**, and choose **Play**.
-
-Orbit starts in English. Select **Settings → General → Language** to switch to Portuguese. 
 
 > [!IMPORTANT] 
 > Games, emulators and firmware are not included. Use only legally obtained copies.
@@ -29,6 +20,18 @@ Orbit is not affiliated with any company or platform. All trademarks and registe
 - Choose a Candyglass theme and customize artwork for each platform or game.
 - Browse the Daijishō Gallery by pack or artist. Orbit downloads images as you browse and saves the selected cover and its credits for offline use.
 - Archive games to hide them from the library without moving their files.
+
+## Getting started
+
+1. Open the downloaded disk image, drag `Orbit.app` to Applications, then eject the disk image. The build is signed locally and is not notarized by Apple.
+2. In **Settings → Files**, add the folders that contain your games.
+3. In **Settings → Platforms**, choose an installed emulator for each platform.
+4. Select a platform, open **View games**, choose, and **Play**.
+   
+Currently available languages:
+- English
+- Brazilian Portuguese
+Select **Settings → General → Language**
 
 ## Stack
 
