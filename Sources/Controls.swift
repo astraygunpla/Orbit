@@ -5,7 +5,7 @@ struct CandySeparator: View {
     @Environment(\.candy) private var c
     var vertical = false
     var title: String?
-    var edge: Color { c.dark ? .black.opacity(0.62) : Color(0x14141e).opacity(0.2) }
+    var edge: Color { c.highContrast ? c.ink : c.dark ? .black.opacity(0.62) : Color(0x14141e).opacity(0.2) }
     var bevel: Color { .white.opacity(c.dark ? 0.10 : 0.85) }
     var line: some View {
         VStack(spacing: 0) {
@@ -22,7 +22,7 @@ struct CandySeparator: View {
         } else if let title {
             HStack(spacing: 10) {
                 line
-                Text(title).font(.space(12, .medium)).foregroundStyle(c.dim).fixedSize()
+                Text(title).orbitFont(12).foregroundStyle(c.dim).fixedSize()
                 line
             }
         } else {
@@ -50,43 +50,82 @@ struct CandyField: ViewModifier {
                 Capsule().fill(light).frame(height: 2).shadow(color: light.opacity(0.85), radius: 4)
                     .padding(.horizontal, 13).padding(.bottom, 3).allowsHitTesting(false)
             }
-        }.animation(reduce ? nil : .easeOut(duration: 0.12), value: focused)
+        }.overlay { if c.highContrast { shape.strokeBorder(c.ink, lineWidth: focused ? 2 : 1) } }.animation(
+            reduce ? nil : .easeOut(duration: 0.12), value: focused)
     }
 }
+struct SelectionKeys: ViewModifier {
+    let count: Int
+    @Binding var selected: Int
+    @FocusState private var focused: Bool
+    @State private var id = UUID()
+    @MainActor private static var current: UUID?
+    @MainActor static func handles(_ e: NSEvent) -> Bool {
+        current != nil && [115, 119, 123, 124, 125, 126, 36, 49].contains(e.keyCode)
+    }
+    func body(content: Content) -> some View {
+        content.focusable().focused($focused)
+            .onChange(of: focused) { _, on in
+                if on { Self.current = id } else if Self.current == id { Self.current = nil }
+            }
+            .onDisappear { if Self.current == id { Self.current = nil } }
+            .onKeyPress(keys: [.leftArrow, .rightArrow, .upArrow, .downArrow, .home, .end, .space, .return]) {
+                event in
+                guard count > 0 else { return .ignored }
+                switch event.key {
+                case .home: selected = 0
+                case .end: selected = count - 1
+                case .leftArrow, .upArrow: selected = (selected + count - 1) % count
+                case .rightArrow, .downArrow: selected = (selected + 1) % count
+                default: return .handled
+                }
+                UISounds.play(.move)
+                return .handled
+            }
+    }
+}
+extension View {
+    func selectionKeys(count: Int, selected: Binding<Int>) -> some View {
+        modifier(SelectionKeys(count: count, selected: selected))
+    }
+}
+
 struct CandySegments: View {
     @Environment(\.candy) private var c
+    @Environment(\.accessibilityReduceMotion) private var reduce
     let labels: [String]
     @Binding var selected: Int
     var body: some View {
         HStack(spacing: 0) {
             ForEach(labels.indices, id: \.self) { i in
-                let text = Text(labels[i]).lineLimit(1).font(.space(14, selected == i ? .semibold : .regular))
-                    .frame(maxWidth: .infinity)
-                    .frame(height: 25).contentShape(Rectangle())
-                if selected == i {
-                    Button {
-                        UISounds.play(.move)
-                        selected = i
-                    } label: {
-                        text
-                    }.buttonStyle(CandyKey(compact: true)).accessibilityAddTraits(.isSelected)
-                } else {
-                    Button {
-                        UISounds.play(.move)
-                        selected = i
-                    } label: {
-                        text
-                    }.buttonStyle(.plain).foregroundStyle(c.dim).lift()
-                }
+                Button {
+                    UISounds.play(.move)
+                    selected = i
+                } label: {
+                    Text(labels[i]).lineLimit(1).orbitFont(14, selected == i ? .bold : .regular)
+                        .frame(maxWidth: .infinity).frame(height: 30).contentShape(Rectangle())
+                }.buttonStyle(.plain).focusable(false)
+                    .foregroundStyle(selected == i ? c.keyInk : c.ink)
+                    .accessibilityAddTraits(selected == i ? .isSelected : []).lift()
             }
-        }.padding(3).background(.black.opacity(c.dark ? 0.42 : 0.10), in: RoundedRectangle(cornerRadius: 10))
+        }.background {
+            GeometryReader { bounds in
+                let width = bounds.size.width / CGFloat(max(1, labels.count))
+                let cap = RoundedRectangle(cornerRadius: 8, style: .circular)
+                cap.fill(LinearGradient(colors: [c.keyA, c.keyB], startPoint: .top, endPoint: .bottom))
+                    .overlay(cap.strokeBorder(.white.opacity(0.12)))
+                    .overlay(cap.stroke(c.highContrast ? c.ink : .black.opacity(0.6), lineWidth: 0.8))
+                    .frame(width: width).shadow(color: .black.opacity(0.55), radius: 3, y: 3)
+                    .offset(x: CGFloat(selected) * width)
+                    .animation(reduce ? nil : .timingCurve(0.3, 0.9, 0.3, 1, duration: 0.2), value: selected)
+            }.allowsHitTesting(false)
+        }.padding(3).frame(height: 36)
+            .background(.black.opacity(c.dark ? 0.46 : 0.13), in: RoundedRectangle(cornerRadius: 11))
             .overlay(
-                RoundedRectangle(cornerRadius: 10).strokeBorder(.black.opacity(0.3), lineWidth: 2).blur(radius: 1)
-                    .allowsHitTesting(false)
+                RoundedRectangle(cornerRadius: 11).strokeBorder(
+                    c.highContrast ? c.ink : .black.opacity(c.dark ? 0.65 : 0.20))
             )
-            .overlay(RoundedRectangle(cornerRadius: 9).strokeBorder(.black.opacity(c.dark ? 0.45 : 0.12)))
-            .background(
-                RoundedRectangle(cornerRadius: 9).stroke(.white.opacity(c.dark ? 0.08 : 0.85)).offset(y: 0.7))
+            .selectionKeys(count: labels.count, selected: $selected)
     }
 }
 private struct Grip: View {
@@ -117,7 +156,7 @@ struct CandySwitch: ToggleStyle {
                     well.fill(c.dark ? Color(0x040405) : Color(0xcbcbc5))
                     if on { well.inset(by: 2).fill(c.primary) }
                     well.stroke(.black.opacity(0.8), lineWidth: 4).blur(radius: 2).clipShape(well)
-                    well.strokeBorder(.black.opacity(0.75))
+                    well.strokeBorder(c.highContrast ? c.ink : .black.opacity(0.75))
                     Symbol(on ? .confirm : .close, size: 11).foregroundStyle(
                         on ? c.primaryInk : Color.white.opacity(0.65)
                     ).offset(x: on ? -11 : 11)
@@ -171,7 +210,7 @@ struct CandySlider: View {
                             if next != value { value = next }
                         })
             }.frame(height: 28)
-            Text("\(Int(value.rounded()))\(unit)").font(.mono(13)).foregroundStyle(c.dim).frame(
+            Text("\(Int(value.rounded()))\(unit)").orbitFont(13).monospacedDigit().foregroundStyle(c.dim).frame(
                 width: 64, alignment: .trailing)
         }.focusable()
             .onKeyPress(.leftArrow) {

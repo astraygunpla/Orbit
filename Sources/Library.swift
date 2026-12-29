@@ -149,6 +149,12 @@ struct CustomPlatform: Codable, Equatable {
     }
 }
 
+struct CoverCredit: Codable, Equatable {
+    let pack: String
+    let authors: [String]
+    var byline: String { authors.joined(separator: ", ") }
+}
+
 struct Settings: Codable {
     var customPlatforms: [String: CustomPlatform]?
     // Store the remaining built-in catalog only after a built-in is deleted.
@@ -163,7 +169,7 @@ struct Settings: Codable {
         platformStates?[s.id] = nil
         selected[s.id] = nil
         manual.removeAll { $0 == s }
-        wallpapers[s.id] = nil
+        setWallpaper(nil, for: s)
         directArgs[s.id] = nil
         targets = targets.filter { $0.value != s }
         if platform == s { platform = systems.first ?? .wii }
@@ -186,7 +192,7 @@ struct Settings: Codable {
     // Absent in legacy libraries. An override also takes precedence over a newly detected emulator.
     var platformStates: [String: PlatformState]?
 
-    var language: String?
+    var language: String? = "en"
     var navigation: NavigationConfig?
     var candyTheme: String?
     var folders: [String] = []
@@ -202,9 +208,16 @@ struct Settings: Codable {
     var directArgs: [String: String] = [:]
     var covers: [String: String] = [:]
     var wallpapers: [String: String] = [:]
+    var coverCredits: [String: CoverCredit]?
+    mutating func setWallpaper(_ path: String?, for system: SystemID, credit: CoverCredit? = nil) {
+        wallpapers[system.id] = path
+        if credit != nil && coverCredits == nil { coverCredits = [:] }
+        coverCredits?[system.id] = path == nil ? nil : credit
+    }
     static let location = support.appendingPathComponent("OrbitLauncher/library.json")
     static func read() -> Settings {
-        if let data = try? Data(contentsOf: location), let saved = try? JSONDecoder().decode(Self.self, from: data)
+        if let data = try? Data(contentsOf: location),
+            let saved = try? JSONDecoder().decode(Self.self, from: data)
         {
             return saved
         }
@@ -213,7 +226,8 @@ struct Settings: Codable {
         return initial
     }
     func save() throws {
-        try files.createDirectory(at: Self.location.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try files.createDirectory(
+            at: Self.location.deletingLastPathComponent(), withIntermediateDirectories: true)
         try JSONEncoder().encode(self).write(to: Self.location, options: .atomic)
     }
 }
@@ -249,7 +263,9 @@ struct Library {
             for line in ini.components(separatedBy: .newlines)
             where line.range(of: "^ISOPath[0-9]+\\s*=", options: .regularExpression) != nil {
                 results.append(
-                    line.split(separator: "=", maxSplits: 1).last.map { $0.trimmingCharacters(in: .whitespaces) }
+                    line.split(separator: "=", maxSplits: 1).last.map {
+                        $0.trimmingCharacters(in: .whitespaces)
+                    }
                         ?? "")
             }
         }
@@ -291,7 +307,9 @@ struct Library {
         }
         return found.sorted()
     }
-    static func system(for u: URL, forced: SystemID?, available: [SystemID], settings: Settings, types: [SystemID])
+    static func system(
+        for u: URL, forced: SystemID?, available: [SystemID], settings: Settings, types: [SystemID]
+    )
         -> SystemID?
     {
         let ext = u.pathExtension.lowercased()
@@ -317,7 +335,8 @@ struct Library {
         let folders = u.deletingLastPathComponent().path.lowercased().components(separatedBy: "/")
         // Shared extensions must not silently move existing games to a new platform.
         for folder in folders.reversed() {
-            if let match = types.first(where: { settings.customPlatforms?[$0.id]?.name.lowercased() == folder }) {
+            if let match = types.first(where: { settings.customPlatforms?[$0.id]?.name.lowercased() == folder })
+            {
                 return match
             }
         }
@@ -447,7 +466,8 @@ enum Launch: Equatable {
         if label.hasPrefix("pcsx2") { return .command(target, ["-batch", game.path]) }
         if label.hasPrefix("cemu") { return .command(target, ["-g", game.path]) }
         if [
-            "ryujinx", "ppsspp", "duckstation", "azahar", "citra", "eden", "sudachi", "citron", "mgba", "melonds",
+            "ryujinx", "ppsspp", "duckstation", "azahar", "citra", "eden", "sudachi", "citron", "mgba",
+            "melonds",
             "aethersx2",
         ].contains(where: label.hasPrefix) {
             return .command(target, [game.path])

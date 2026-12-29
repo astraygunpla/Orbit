@@ -1,5 +1,6 @@
 Candyglass UI — https://github.com/charlie5188/candyglass
-Adapted from kit/themes.css and kit/candyglass.css for SwiftUI.
+Kit 3c29d2365e96b8a4225e7c4db9c05fe9bcc5c8c9. Kit assets in Art/Candyglass. Orbit adapts the board texture patterns in candyglass.js.
+ui-sdk.js is distributed separately under Apache 2.0, see UI-SDK-LICENSE.txt.
 
 MIT License
 

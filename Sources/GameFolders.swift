@@ -24,7 +24,7 @@ struct GameFolders: View {
                     VStack(alignment: .leading, spacing: 10) {
                         HStack {
                             Symbol(.folder).foregroundStyle(c.dim)
-                            Text(URL(fileURLWithPath: path).lastPathComponent).font(.space(16)).lineLimit(1)
+                            Text(URL(fileURLWithPath: path).lastPathComponent).orbitFont(16).lineLimit(1)
                                 .truncationMode(.middle)
                             Spacer()
                             CandySelect(m.prefs.targets[path].map(m.prefs.name) ?? m.t("Automática", "Automatic"))
@@ -47,7 +47,7 @@ struct GameFolders: View {
                                 m.reload()
                             }
                         }
-                        Text(path).font(.space(12, .regular)).foregroundStyle(c.dim).textSelection(.enabled)
+                        Text(path).orbitFont(12).foregroundStyle(c.dim).textSelection(.enabled)
                         if m.library.issues.contains(path) {
                             HStack(alignment: .top) {
                                 Symbol(.warning, size: 20).foregroundStyle(c.danger)
@@ -59,7 +59,7 @@ struct GameFolders: View {
                                 .foregroundStyle(c.ink)
                             }
                         }
-                    }.padding(14).background(c.sheet, in: RoundedRectangle(cornerRadius: 14))
+                    }.padding(14).candyCard(c)
                 }
             }
         }

@@ -3,17 +3,22 @@ import SwiftUI
 struct CandyChoice {
     let title: String
     let symbol: OrbitIcon?
+    static let labelSize: CGFloat = 14
+    var labelFace: OrbitFont { checked ? .bold : .regular }
     let checked: Bool
+    let destructive: Bool
     let divider: Bool
     let action: () -> Void
     init(
-        _ title: String, _ symbol: OrbitIcon? = nil, checked: Bool = false, divider: Bool = false,
+        _ title: String, _ symbol: OrbitIcon? = nil, checked: Bool = false,
+        divider: Bool = false, destructive: Bool = false,
         action: @escaping () -> Void
     ) {
         self.title = title
         self.symbol = symbol
         self.checked = checked
         self.divider = divider
+        self.destructive = destructive
         self.action = action
     }
 }
@@ -35,11 +40,16 @@ private struct CandyMenu: View {
                             popup.pick(i)
                         } label: {
                             HStack(spacing: 9) {
-                                if let icon = choice.symbol { Symbol(icon, size: 16).foregroundStyle(c.dim) }
-                                Text(choice.title).font(.space(14, choice.checked ? .semibold : .regular))
+                                if let icon = choice.symbol {
+                                    Symbol(icon, size: 16).foregroundStyle(
+                                        choice.destructive ? c.dangerText : c.dim)
+                                }
+                                Text(choice.title).orbitFont(CandyChoice.labelSize, choice.labelFace)
                                     .lineLimit(1)
                                 Spacer(minLength: 0)
-                            }.padding(.horizontal, 13).frame(height: 32)
+                            }.foregroundStyle(choice.destructive ? c.dangerText : c.ink).padding(
+                                .horizontal, 13
+                            ).frame(height: 32)
                                 .background(highlighted ? c.sheet : Color.clear)
                                 .background {
                                     if choice.checked {
@@ -66,7 +76,13 @@ private struct CandyMenu: View {
         }.padding(5).plate(c)
             .padding(7).padding(.bottom, 1.4).frame(width: width, height: min(316, height))
             .background(c.shell.opacity(0.62), in: RoundedRectangle(cornerRadius: 16))
-            .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 16))
+            .background {
+                if c.highContrast {
+                    RoundedRectangle(cornerRadius: 16).fill(c.plate)
+                } else {
+                    RoundedRectangle(cornerRadius: 16).fill(.regularMaterial)
+                }
+            }
             .overlay(Mould(c: c, wall: 7))
             .foregroundStyle(c.ink).environment(\.candy, c)
     }
@@ -129,6 +145,8 @@ private struct CandyMenu: View {
             switch event.keyCode {
             case 53, 48: close()
             case 36, 76, 49: navigate(.accept)
+            case 115: focus = 0  // Home
+            case 119: focus = choices.count - 1  // End
             case 125: navigate(.down)
             case 126: navigate(.up)
             default:
@@ -160,7 +178,8 @@ private struct CandyMenu: View {
         let longest =
             items.map { item in
                 let text = (item.title as NSString).size(withAttributes: [
-                    .font: NSFont.systemFont(ofSize: 15, weight: .medium)
+                    .font: item.labelFace.native(CandyChoice.labelSize),
+                    .tracking: OrbitFont.tracking(CandyChoice.labelSize),
                 ])
                 return ceil(text.width) + (item.symbol == nil ? 72 : 105)
             }.max() ?? 0
@@ -175,7 +194,7 @@ private struct CandyMenu: View {
         close()
         owner = token
         let point = NSEvent.mouseLocation
-        let text = Text(title.uppercased()).font(.mono(12, active: true)).tracking(1.05).foregroundStyle(.white)
+        let text = Text(title.uppercased()).orbitFont(12).foregroundStyle(.white)
             .lineLimit(1).truncationMode(.middle).padding(.horizontal, 9).padding(.vertical, 5)
             .background(
                 LinearGradient(
@@ -206,10 +225,6 @@ private struct CandyMenu: View {
             let bounds = screen.intersection(window.frame).insetBy(dx: 6, dy: 6)
             frame.origin.x = max(bounds.minX, min(bounds.maxX - size.width, rect.midX - size.width / 2))
             frame.origin.y = max(bounds.minY, min(bounds.maxY - size.height, rect.midY - size.height / 2))
-            #if PREVIEW
-                precondition(rect.contains(NSPoint(x: frame.midX, y: frame.midY)))
-                print("Card", rect, "menu", frame)
-            #endif
         }
         let p = NSPanel(
             contentRect: frame, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
@@ -263,9 +278,9 @@ struct GameMenuTarget {
     let game: Game
 }
 struct CandySelect: View {
+    @State private var open = false
     @Environment(\.candy) private var c
     @State private var anchor = PopupAnchor.Anchor()
-    @State private var open = false
     let title: String
     let items: () -> [CandyChoice]
     init(_ title: String, items: @escaping () -> [CandyChoice]) {
@@ -280,11 +295,11 @@ struct CandySelect: View {
             CandyPopup.shared.show(items(), c, from: rect, in: window) { open = false }
         } label: {
             HStack(spacing: 10) {
-                Text(title).font(.space(13, open ? .semibold : .regular)).lineLimit(1).truncationMode(.middle)
+                Text(title).orbitFont(13, open ? .bold : .regular).lineLimit(1).truncationMode(.middle)
                 Spacer(minLength: 0)
                 Symbol(.down, size: 12).rotationEffect(.degrees(open ? 180 : 0))
-            }.padding(.horizontal, 13).frame(height: 30)
-        }.background(PopupAnchor(view: anchor)).buttonStyle(CandyKey(compact: true)).lift()
+            }.padding(.horizontal, 13).frame(height: 36)
+        }.background(PopupAnchor(view: anchor)).buttonStyle(CandyKey()).lift()
             .accessibilityValue(title)
     }
 }
@@ -317,7 +332,8 @@ private struct ContextLocator: ViewModifier {
                 CandyPopup.shared.show(items(), c, from: rect, in: window, overCard: true)
             }
             .accessibilityActions {
-                ForEach(items().indices, id: \.self) { i in Button(items()[i].title, action: items()[i].action) }
+                ForEach(items().indices, id: \.self) { i in Button(items()[i].title, action: items()[i].action)
+                }
             }
     }
 }

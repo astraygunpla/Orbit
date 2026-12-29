@@ -41,7 +41,7 @@ struct PlatformEditor: View {
     private func field(_ label: String, _ hint: String, _ value: Binding<String>, _ key: Field) -> some View {
         VStack(alignment: .leading, spacing: 7) {
             Text(label)
-            TextField(hint, text: value).textFieldStyle(.plain)
+            TextField(hint, text: value).orbitFont(14).textFieldStyle(.plain)
                 .focused($focus, equals: key).padding(.horizontal, 13).frame(height: 36)
                 .modifier(
                     CandyField(
@@ -58,7 +58,7 @@ struct PlatformEditor: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(creating ? m.t("Nova plataforma", "New platform") : m.t("Editar plataforma", "Edit platform"))
-                .font(.space(19, .bold)).padding(.top, 4)
+                .orbitFont(19, .bold).padding(.top, 4)
             VStack(alignment: .leading, spacing: 10) {
                 field(m.t("Nome", "Name"), m.t("Ex. Dreamcast", "e.g. Dreamcast"), $name, .name)
                 field(m.t("Extensões de jogos", "Game file extensions"), "gdi, cdi, chd", $formats, .formats)
@@ -81,7 +81,7 @@ struct PlatformEditor: View {
                                 "Separe as extensões com vírgulas ou espaços.",
                                 "Separate extensions with commas or spaces."))
                     }
-                }.font(.space(13)).foregroundStyle(c.dim)
+                }.orbitFont(13).foregroundStyle(c.dim)
                 CandySeparator()
                 HStack {
                     GlyphLabel(m.t("Emulador", "Emulator"), .gamepad)
@@ -110,7 +110,7 @@ struct PlatformEditor: View {
                     ).fixedSize()
                     Spacer()
                     if let folder {
-                        Text(folder).lineLimit(1).truncationMode(.middle).font(.space(12)).candyTip(folder)
+                        Text(folder).lineLimit(1).truncationMode(.middle).orbitFont(12).candyTip(folder)
                         Button {
                             self.folder = nil
                         } label: {
@@ -130,8 +130,8 @@ struct PlatformEditor: View {
                             "Para formatos compartilhados, como CHD, escolha uma pasta exclusiva.",
                             "For shared formats like CHD, choose a dedicated folder.")
                 )
-                .font(.space(13)).foregroundStyle(c.dim).fixedSize(horizontal: false, vertical: true)
-            }.padding(16).background(c.sheet, in: RoundedRectangle(cornerRadius: 14))
+                .orbitFont(13).foregroundStyle(c.dim).fixedSize(horizontal: false, vertical: true)
+            }.padding(16).candyCard(c)
             Spacer(minLength: 0)
             HStack {
                 Button(m.t("Cancelar", "Cancel")) { m.editingPlatform = nil }

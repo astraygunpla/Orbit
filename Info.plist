@@ -3,7 +3,7 @@
 <plist version="1.0">
 <dict>
 	<key>CFBundleDevelopmentRegion</key>
-	<string>pt_BR</string>
+	<string>en</string>
 	<key>CFBundleDisplayName</key>
 	<string>Orbit</string>
 	<key>CFBundleExecutable</key>
@@ -17,15 +17,15 @@
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
-	<string>1.11</string>
+	<string>1.16</string>
 	<key>CFBundleVersion</key>
-	<string>15</string>
+	<string>20</string>
 	<key>LSMinimumSystemVersion</key>
 	<string>14.0</string>
 	<key>NSDocumentsFolderUsageDescription</key>
-	<string>O Orbit precisa listar os jogos da biblioteca em Documentos.</string>
+	<string>Orbit needs access to list games in your Documents folder.</string>
 	<key>NSDownloadsFolderUsageDescription</key>
-	<string>O Orbit precisa listar os jogos nas pastas da sua biblioteca em Downloads.</string>
+	<string>Orbit needs access to list games in your Downloads folder.</string>
 	<key>NSHighResolutionCapable</key>
 	<true/>
 </dict>

@@ -347,6 +347,9 @@ extension NavigationConfig {
     }
 }
 extension Model {
+    func keyLabel(_ input: Input) -> String {
+        navigation.code(input) == 49 ? t("Espaço", "Space") : navigation.label(input)
+    }
     var navigation: NavigationConfig { prefs.navigation ?? NavigationConfig() }
     func configureInput(_ edit: (inout NavigationConfig) -> Void) {
         var draft = navigation

@@ -53,7 +53,9 @@ struct PlatformSettings: View {
                 HStack(spacing: 12) {
                     Symbol(.display, size: 34)
                     Text(
-                        m.t("O macOS abre jogos em formato .app diretamente.", "macOS opens .app games directly."))
+                        m.t(
+                            "O macOS abre jogos em formato .app diretamente.",
+                            "macOS opens .app games directly."))
                 }
             } else {
                 HStack(spacing: 10) {
@@ -61,9 +63,9 @@ struct PlatformSettings: View {
                         Image(nsImage: NSWorkspace.shared.icon(forFile: app)).resizable().frame(
                             width: 46, height: 46)
                         VStack(alignment: .leading, spacing: 3) {
-                            Text(appName(app)).font(.space(17, m.platforms.contains(s) ? .bold : .regular))
+                            Text(appName(app)).orbitFont(17, m.platforms.contains(s) ? .bold : .regular)
                                 .lineLimit(1)
-                            Text(app).font(.space(12, .regular)).lineLimit(1).truncationMode(.middle)
+                            Text(app).orbitFont(12).lineLimit(1).truncationMode(.middle)
                                 .foregroundStyle(c.dim).candyTip(app)
                         }
                     } else {
@@ -95,20 +97,19 @@ struct PlatformSettings: View {
                     }.frame(width: 136)
                 }
             }
-            Text(m.t("Formatos   ", "Formats   ") + m.prefs.formats(s).joined(separator: "   ").uppercased()).font(
-                .space(12, .regular)
-            ).foregroundStyle(c.dim)
+            Text(m.t("Formatos   ", "Formats   ") + m.prefs.formats(s).joined(separator: "   ").uppercased())
+                .orbitFont(12).foregroundStyle(c.dim)
             CandySeparator()
             if confirming == s {
                 VStack(alignment: .leading, spacing: 10) {
-                    Text(m.t("Excluir \(m.prefs.name(s))?", "Delete \(m.prefs.name(s))?")).font(.space(15, .bold))
+                    Text(m.t("Excluir \(m.prefs.name(s))?", "Delete \(m.prefs.name(s))?")).orbitFont(15, .bold)
                     Text(
                         m.t(
                             "A plataforma e os ajustes serão excluídos sem opção de restaurar. As pastas voltarão à detecção automática. Jogos e favoritos serão mantidos.",
                             "The platform and its settings will be permanently deleted. Folders will use automatic detection. Games and favorites will be kept."
                         )
                     )
-                    .font(.space(13, .regular)).foregroundStyle(c.dim).fixedSize(horizontal: false, vertical: true)
+                    .orbitFont(13).foregroundStyle(c.dim).fixedSize(horizontal: false, vertical: true)
                     HStack {
                         Spacer()
                         Button(m.t("Cancelar", "Cancel")) { confirming = nil }
@@ -139,12 +140,12 @@ struct PlatformSettings: View {
                     } label: {
                         GlyphLabel(
                             m.prefs.customPlatforms?[s.id] == nil
-                                ? m.t("Excluir plataforma", "Delete platform") : m.t("Excluir", "Delete"), .trash)
+                                ? m.t("Excluir plataforma", "Delete platform") : m.t("Excluir", "Delete"),
+                            .trash)
                     }.buttonStyle(CandyKey(compact: true, padded: true)).lift()
                 }
             }
-        }.frame(maxWidth: .infinity, alignment: .leading).padding(16).background(
-            c.sheet, in: RoundedRectangle(cornerRadius: 14))
+        }.frame(maxWidth: .infinity, alignment: .leading).padding(16).candyCard(c)
     }
 }
 
@@ -160,15 +161,18 @@ private struct CandyAccordionHeader: View {
         let light = Color.white.opacity(c.dark ? 0.10 : 0.85)
         Button(action: action) {
             HStack {
-                Text(title).lineLimit(1).font(.space(14, expanded && status == nil ? .semibold : .regular))
+                Text(title).lineLimit(1).orbitFont(14, expanded && status == nil ? .bold : .regular)
                 Spacer()
-                if let status { Text(status).font(.space(12, .regular)).foregroundStyle(c.dim) }
+                if let status { Text(status).orbitFont(12).foregroundStyle(c.dim) }
                 Symbol(.down, size: 14).foregroundStyle(c.dim).rotationEffect(
                     .degrees(expanded ? 180 : 0))
             }.padding(.horizontal, 13).frame(height: 38)
                 .background(hover ? c.sheet : Color.clear, in: shape)
                 .overlay(shape.strokeBorder(light).offset(y: 1).clipShape(shape))
-                .overlay(shape.strokeBorder(c.dark ? .black.opacity(0.62) : Color(0x14141e).opacity(0.2)))
+                .overlay(
+                    shape.strokeBorder(
+                        c.highContrast ? c.ink : c.dark ? .black.opacity(0.62) : Color(0x14141e).opacity(0.2))
+                )
                 .background(shape.strokeBorder(light).offset(y: 1))
                 .contentShape(shape)
         }.buttonStyle(.plain).onHover { hover = $0 }

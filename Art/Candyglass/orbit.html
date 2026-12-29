@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en" data-cl-theme="atomic-purple" style="color-scheme:dark">
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' file:; style-src 'self' file: 'unsafe-inline'; img-src data: blob: file:; font-src file:">
+<link rel="stylesheet" href="candyglass.css">
+<link rel="stylesheet" href="themes.css">
+<style>
+@font-face{font-family:Host;src:url(../HostGrotesk.ttf);font-weight:100 900}
+:root,.cl-case,.cl-bar,.cl-plate{--cl-font:Host,sans-serif;--cl-font-mono:Host,sans-serif}
+body.cl-desk{margin:0;padding:0;overflow:hidden;user-select:none}
+.between{display:flex;align-items:center;justify-content:space-between}
+.cl-segmented{width:220px}.cl-card{display:grid;gap:16px}
+.cl-case{width:100%;box-sizing:border-box}
+body.inactive .cl-glass>:is(.cl-power,.cl-lit){opacity:0}
+body.more .cl-case,body.more .cl-plate{--cl-ink-2:var(--cl-ink);--cl-line:var(--cl-ink);--cl-key-seam:currentColor}
+body.more :is(button,.cl-card,.cl-switch input){outline:1px solid var(--cl-ink)}
+body.opaque .cl-glass>:is(.cl-haze,.cl-bent){display:none!important}
+body.opaque .cl-case>.cl-glass{background:var(--cl-d2)}
+/* SwiftUI clips floating surfaces to the same circular wall + 9px as the kit.
+   The narrow web layout normally caps its wall at 16px, unlike a native sheet. */
+body:not(.main) .cl-case{height:100vh;--cl-edge:var(--frame);--cl-wall:var(--frame);--cl-round:1;corner-shape:round;grid-template-rows:auto minmax(0,1fr)}
+body.main{padding:24px}
+/* Keep the board lights out of the gamepad legend. */
+body.main .cl-lit{mask-image:linear-gradient(to right,#000 15%,transparent 27%),linear-gradient(#000 calc(100% - 86px),transparent calc(100% - 66px))}
+body.main .cl-tabpanel{--cl-out:0px;margin:0;padding:0;height:100%;--cl-tab:var(--orbit-lamp);overflow:hidden}
+body.main .cl-plate{overflow:hidden}
+body.main .cl-case{height:calc(100vh - 48px);grid-template-rows:var(--head) minmax(0,1fr) var(--bottom)}
+body.panel .cl-case{--cl-foot:0px;grid-template-rows:var(--head) minmax(0,1fr)}
+body.panel.nohead .cl-bar{display:none}
+body.panel.nohead .cl-case{grid-template-rows:minmax(0,1fr)}
+body.main .cl-plate,body.panel .cl-plate{padding:0}
+body.main .cl-bar,body.panel .cl-bar{padding:0;min-height:0}
+body:not(.ready){visibility:hidden}
+/* Focus stays on the tab lamp, including in increased contrast. */
+body.cl-desk .cl-tabs .cl-tab:focus{outline:none}
+body.cl-desk .cl-tabs .cl-tab:focus-visible::before{
+    background:var(--cl-lamp);transform:scaleX(1.32);
+    box-shadow:0 0 .85em var(--cl-lamp-glow),0 0 .23em var(--cl-lamp)
+}
+</style>
+<body class="cl-desk">
+<section class="cl-case">
+<header class="cl-bar"><h2>Settings</h2><button id="close" class="cl-button cl-square" aria-label="Close" title="Close">✕</button></header>
+<div class="cl-plate">
+<ui-tabs default-value="a">
+<ui-tabs-list class="cl-tabs" aria-label="Settings">
+<ui-tabs-tab value="a"><button class="cl-tab">General</button></ui-tabs-tab>
+<ui-tabs-tab value="b"><button class="cl-tab">Navigation</button></ui-tabs-tab>
+<ui-tabs-tab value="c"><button class="cl-tab">Files</button></ui-tabs-tab>
+<ui-tabs-tab value="d"><button class="cl-tab">Platforms</button></ui-tabs-tab>
+<ui-tabs-tab value="e"><button class="cl-tab">Themes</button></ui-tabs-tab></ui-tabs-list>
+<ui-tabs-panel class="cl-tabpanel" value="a">
+<div class="cl-card"><div class="between"><span id="language">Language</span>
+<div class="cl-segmented" role="radiogroup" aria-labelledby="language">
+<label><input type="radio" name="lang" value="pt">Português</label><label><input type="radio" name="lang" value="en" checked>English</label>
+</div></div>
+<div class="cl-separator"></div>
+<label class="cl-switch"><span>Interface sounds</span><input type="checkbox" role="switch" checked></label></div>
+</ui-tabs-panel>
+<ui-tabs-panel class="cl-tabpanel" value="b" hidden></ui-tabs-panel>
+<ui-tabs-panel class="cl-tabpanel" value="c" hidden></ui-tabs-panel>
+<ui-tabs-panel class="cl-tabpanel" value="d" hidden></ui-tabs-panel>
+<ui-tabs-panel class="cl-tabpanel" value="e" hidden></ui-tabs-panel>
+</ui-tabs>
+<div id="actions" style="display:flex;justify-content:flex-end;margin-top:22px"><button class="cl-button cl-primary">Done</button></div>
+</div></section>
+<script src="ui-sdk.js"></script>
+<script src="candyglass.js"></script>
+<script src="orbit.js"></script>

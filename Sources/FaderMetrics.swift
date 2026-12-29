@@ -11,6 +11,9 @@ struct FaderMetrics: Equatable {
     var length: CGFloat { min(track, max(28, track * page / max(1, extent))) }
     var travel: CGFloat { track - length }
     var position: CGFloat { travel * min(max(0, offset), maximum) / max(1, maximum) }
+    func pageTarget(forward: Bool) -> CGFloat {
+        min(maximum, max(0, offset + (forward ? 0.9 : -0.9) * page))
+    }
     func target(_ start: CGFloat, _ displacement: CGFloat) -> CGFloat {
         min(maximum, max(0, start + displacement * maximum / max(1, travel)))
     }

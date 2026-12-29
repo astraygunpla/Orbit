@@ -1,11 +1,20 @@
 import GameController
 import SwiftUI
 
+private struct LampCenter: PreferenceKey {
+    static let defaultValue: CGFloat = 0
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) {
+        value = max(value, nextValue())
+    }
+}
+
 struct MainView: View {
+    @State private var lampCenter: CGFloat = 0
     @Environment(\.accessibilityReduceMotion) private var reduce
     private var barHeight: CGFloat { max(78, c.edge + 56) }
     @ObservedObject var m: Model
-    private var c: Candy { m.palette }
+    @Environment(\.colorSchemeContrast) private var contrast
+    private var c: Candy { m.palette.contrast(contrast == .increased) }
     func headerButton(_ item: HeaderAction, _ icon: OrbitIcon, _ hint: String) -> some View {
         let focused = m.headerFocus == item
         return Icon(icon, hint) { m.performHeader(item) }
@@ -36,16 +45,34 @@ struct MainView: View {
             }
             HStack(spacing: 3) {
                 TabShortcut(m: m, input: .previous).offset(y: -5)
-                ForEach(Page.allCases, id: \.self) { p in
-                    CandyTab(
-                        label: m.pageTitle(p), active: m.page == p, ink: c.barInk,
-                        lamp: c.barInk == .white ? .white : c.primary
-                    ) { m.selectTab(p) }
-                }
+                HStack(spacing: 3) {
+                    ForEach(Page.allCases, id: \.self) { p in
+                        CandyTab(
+                            label: m.pageTitle(p), active: m.page == p, ink: c.barInk,
+                            lamp: c.barInk == .white ? .white : c.primary
+                        ) { m.selectTab(p) }
+                        .background {
+                            if p == m.page {
+                                GeometryReader { geo in
+                                    Color.clear.preference(
+                                        key: LampCenter.self,
+                                        value: geo.frame(in: .named("orbit-case")).midX - c.edge)
+                                }
+                            }
+                        }
+                    }
+                }.selectionKeys(
+                    count: Page.allCases.count,
+                    selected: Binding(
+                        get: { Page.allCases.firstIndex(of: m.page) ?? 0 },
+                        set: { m.selectTab(Page.allCases[$0]) })
+                )
+                .focusEffectDisabled()
                 TabShortcut(m: m, input: .next).offset(y: -5)
             }.environment(\.colorScheme, c.barInk == .white ? .dark : .light)
-        }.padding(.horizontal, c.edge + 12).padding(.top, c.edge * 0.5).frame(height: barHeight).foregroundStyle(
-            c.barInk)
+        }.padding(.horizontal, c.edge + 12).padding(.top, c.edge * 0.5).frame(height: barHeight)
+            .foregroundStyle(
+                c.barInk)
     }
     func key(_ label: String, _ hint: String) -> some View {
         HStack(spacing: 7) {
@@ -55,7 +82,7 @@ struct MainView: View {
     }
     func gameHint(_ input: Input, _ title: String) -> some View {
         HStack(spacing: 5) {
-            if let pad = m.pad, !pad.mini {
+            if let pad = m.hintPad, !pad.mini {
                 Image(systemName: pad.symbol(for: input, navigation: m.navigation)).imageScale(.large)
             } else {
                 CandyKbd(label: m.keyLabel(input), dark: c.bayInk == .white)
@@ -70,7 +97,8 @@ struct MainView: View {
                 Text(
                     m.scanning
                         ? m.t("Atualizando biblioteca…", "Refreshing library…")
-                        : m.t("Iniciando jogo…", "Starting game…"))
+                        : m.t("Iniciando jogo…", "Starting game…")
+                ).orbitFont(13)
             } else if !m.library.issues.isEmpty {
                 Button {
                     m.settings(.files)
@@ -86,15 +114,16 @@ struct MainView: View {
                     gameHint(.favorite, m.t("Buscar", "Search"))
                     gameHint(.gameMenu, m.t("Opções", "Options"))
                     HStack(spacing: 5) {
-                        if let pad = m.pad, !pad.mini {
+                        if m.usesPadTabShortcuts {
                             ForEach([Input.filterPrevious, .filterNext], id: \.rawValue) { key in
-                                Text(m.navigation.button(key)).font(.space(10, .bold))
+                                Text(m.tabShortcut(key)).orbitFont(12)
                                     .frame(minWidth: 22, minHeight: 16)
                                     .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(lineWidth: 1.3))
                             }
                         } else {
                             CandyKbd(
-                                label: [Input.filterPrevious, .filterNext].map(m.keyLabel).joined(separator: "  "),
+                                label: [Input.filterPrevious, .filterNext].map(m.keyLabel).joined(
+                                    separator: "  "),
                                 dark: c.bayInk == .white)
                         }
                         Text(m.t("Ordenar", "Sort"))
@@ -104,12 +133,20 @@ struct MainView: View {
                 let labels = [
                     m.t("Buscar", "Search"), m.t("Atualizar", "Refresh"), m.t("Configurações", "Settings"),
                 ]
-                if m.pad != nil { Symbol(.dpad, size: 18) } else { key("←  →", m.t("Navegar", "Navigate")) }
+                if m.hintPad != nil {
+                    Symbol(.dpad, size: 18)
+                } else {
+                    key(
+                        [Input.left, .right].map(m.keyLabel).joined(separator: "  "), m.t("Navegar", "Navigate")
+                    )
+                }
                 gameHint(.accept, labels[focused.rawValue])
                 gameHint(.back, m.t("Voltar", "Back"))
             } else if m.dashboard {
-                if m.pad == nil {
-                    key([Input.left, .right].map(m.keyLabel).joined(separator: "  "), m.t("Navegar", "Navigate"))
+                if m.hintPad == nil {
+                    key(
+                        [Input.left, .right].map(m.keyLabel).joined(separator: "  "), m.t("Navegar", "Navigate")
+                    )
                 }
                 gameHint(
                     .accept,
@@ -117,7 +154,7 @@ struct MainView: View {
                         ? m.t("Gerenciar plataformas", "Manage platforms") : m.t("Ver jogos", "View games"))
                 gameHint(.favorite, m.t("Buscar", "Search"))
                 gameHint(.gameMenu, "Menu")
-            } else if let pad = m.pad {
+            } else if let pad = m.hintPad {
                 HStack(spacing: 6) {
                     Symbol(.dpad, size: 18)
                     Text(m.t("Navegar", "Navigate")).padding(.trailing, 9)
@@ -134,7 +171,7 @@ struct MainView: View {
                 key(m.keyLabel(.back), m.t("Voltar", "Back"))
                 key("⌘ F", m.t("Buscar", "Search"))
             }
-        }.font(.space(13, .regular)).foregroundStyle(c.bayInk.opacity(0.93))
+        }.orbitFont(13).foregroundStyle(c.bayInk.opacity(0.93))
             .frame(height: 44).padding(.bottom, c.edge * 0.45).padding(.horizontal, c.edge + 8)
     }
     var body: some View {
@@ -142,22 +179,35 @@ struct MainView: View {
             header
             Group {
                 if m.dashboard { Dashboard(m: m) } else { Catalog(m: m).padding(18) }
-            }.plate(c).padding(.horizontal, c.edge).padding(.top, 6)
+            }.clipShape(RoundedRectangle(cornerRadius: 9)).foregroundStyle(c.ink)
+                .environment(\.colorScheme, c.dark ? .dark : .light)
+                .padding(.horizontal, c.edge).padding(.top, 6)
             footer
-        }.candyCase(c, header: barHeight)
-            .padding(24).background(CandyDesk(c: c))
+        }.coordinateSpace(name: "orbit-case")
+            .onPreferenceChange(LampCenter.self) { lampCenter = $0 }
+            .padding(24)
+            .background(
+                GlassWeb(kind: .main, c: c, header: barHeight, lamp: lampCenter).allowsHitTesting(false)
+                    .accessibilityHidden(true)
+            )
+            .background(c.desk)
             .frame(minWidth: 920, minHeight: 614)
-            .font(.space(14, .regular)).preferredColorScheme(.dark)
+            .orbitFont(14).preferredColorScheme(.dark)
             .overlay(alignment: .bottom) {
-                if let notice = m.notice, !m.scanning, !m.busy {
-                    CandyNotice(m: m, message: notice, c: c).transition(reduce ? .identity : .opacity)
-                }
-            }.animation(reduce ? nil : .easeOut(duration: 0.14), value: m.notice)
-            .sheet(item: $m.deletion) { game in TrashConfirmation(m: m, game: game).presentationBackground(.clear)
+                VStack(spacing: 8) {
+                    ForEach(m.notices.suffix(3)) { notice in
+                        CandyNotice(m: m, item: notice, c: c)
+                            .transition(reduce ? .identity : .opacity)
+                    }
+                }.padding(.bottom, m.dashboard ? 138 : 88)
+            }.animation(reduce ? nil : .easeOut(duration: 0.14), value: m.notices.map(\.id))
+            .sheet(item: $m.deletion) { game in
+                TrashConfirmation(m: m, game: game).presentationBackground(.clear)
             }
             .sheet(item: $m.panel) { system in Options(m: m, system: system).presentationBackground(.clear) }
             .sheet(
-                isPresented: Binding(get: { m.error != nil && m.panel == nil }, set: { if !$0 { m.error = nil } })
+                isPresented: Binding(
+                    get: { m.error != nil && m.panel == nil }, set: { if !$0 { m.error = nil } })
             ) { CandyAlert(m: m).presentationBackground(.clear) }
             .environment(\.candy, c)
     }
@@ -182,11 +232,7 @@ final class SettingsWindow: NSWindow {
 @main
 @MainActor
 final class OrbitApp: NSObject, NSApplicationDelegate, NSWindowDelegate {
-    #if PREVIEW
-        let model = Model(settings: Settings(), persist: { _ in })
-    #else
-        let model = Model()
-    #endif
+    let model = Model()
     let pads = PadManager()
     var window: NSWindow!
     var monitor: Any?
@@ -202,10 +248,12 @@ final class OrbitApp: NSObject, NSApplicationDelegate, NSWindowDelegate {
         let m = model
         preferences?.title = m.t("Configurações", "Settings")
         let bar = NSMenu()
+        bar.font = OrbitFont.regular.native(14)
         func menu(_ title: String, _ entries: [(String, Selector, String)]) {
             let item = NSMenuItem()
             bar.addItem(item)
             let sub = NSMenu(title: title)
+            sub.font = bar.font
             item.submenu = sub
             for (title, sel, key) in entries { sub.addItem(withTitle: title, action: sel, keyEquivalent: key) }
         }
@@ -245,7 +293,6 @@ final class OrbitApp: NSObject, NSApplicationDelegate, NSWindowDelegate {
         NSApp.mainMenu = bar
     }
     func applicationDidFinishLaunching(_ notification: Notification) {
-        _ = OrbitFont.base
         UISounds.enabled = model.prefs.interfaceSounds ?? true
         NSApp.appearance = NSAppearance(named: .darkAqua)
         model.openPreferences = { [weak self] in self?.presentSettings() }
@@ -267,28 +314,21 @@ final class OrbitApp: NSObject, NSApplicationDelegate, NSWindowDelegate {
         window.contentView = host
         window.setContentSize(size)
         window.center()
-        #if !PREVIEW
-            window.setFrameAutosaveName("OrbitWindow")
-        #endif
+        window.setFrameAutosaveName("OrbitWindow")
         window.makeKeyAndOrderFront(nil)
         NSApp.activate(ignoringOtherApps: true)
-        #if PREVIEW
-            model.prefs.manual = [.wii, .nintendo, .gc, .mac]
-            model.library.games = (1...8).map {
-                Game(path: "/samples/\($0).rvz", system: .wii, name: "Jogo \($0)", cover: nil)
-            }
-        #else
-            model.reload(false)
-        #endif
+        model.reload(false)
         pads.allowsDpad = { [weak self] in
             guard let self else { return false }
-            return !self.model.dashboard || self.model.headerFocus != nil || self.preferences?.isKeyWindow == true
+            return !self.model.dashboard || self.model.headerFocus != nil
+                || self.preferences?.isKeyWindow == true
                 || CandyPopup.shared.showingMenu
         }
         pads.options = { [weak self] in self?.model.navigation ?? NavigationConfig() }
         pads.onChange = { [weak self] pad in self?.model.pad = pad }
         pads.onInput = { [weak self] key in
             guard let self, NSApp.isActive else { return }
+            self.model.noteInput(.controller)
             if self.model.deletion != nil {
                 guard let sheet = self.window.attachedSheet, sheet.isKeyWindow else { return }
                 UISounds.input(key)
@@ -316,6 +356,10 @@ final class OrbitApp: NSObject, NSApplicationDelegate, NSWindowDelegate {
                 return
             }
             if self.model.panel != nil {
+                if self.model.galleryOpen {
+                    self.model.galleryInput.send(key)
+                    return
+                }
                 if key == .back && self.window.attachedSheet?.attachedSheet == nil && NSApp.modalWindow == nil {
                     self.model.panel = nil
                 }
@@ -332,11 +376,12 @@ final class OrbitApp: NSObject, NSApplicationDelegate, NSWindowDelegate {
         monitor = NSEvent.addLocalMonitorForEvents(matching: [
             .keyDown, .leftMouseDown, .rightMouseDown, .scrollWheel,
         ]) { [weak self] e in
+            if e.type == .keyDown { self?.model.noteInput(.keyboard) }
             if CandyPopup.shared.intercept(e) { return nil }
             if let self, e.type == .keyDown, e.window === self.window, self.window.attachedSheet == nil,
                 !(self.window.firstResponder is NSTextView),
                 e.modifierFlags.intersection(.deviceIndependentFlagsMask) == .command,
-                e.charactersIgnoringModifiers == "z", self.model.notice != nil, self.model.undoArchive != nil
+                e.charactersIgnoringModifiers == "z", self.model.undoArchive != nil
             {
                 self.model.undoArchiveChange()
                 return nil
@@ -345,7 +390,21 @@ final class OrbitApp: NSObject, NSApplicationDelegate, NSWindowDelegate {
                 self?.model.headerFocus = nil
             }
             guard e.type == .keyDown else { return e }
-            guard let self, e.modifierFlags.intersection([.command, .control, .option]).isEmpty else { return e }
+            guard let self, e.modifierFlags.intersection([.command, .control, .option]).isEmpty else {
+                return e
+            }
+            if self.model.galleryOpen, let sheet = self.window.attachedSheet, e.window === sheet,
+                !(sheet.firstResponder is NSTextView)
+            {
+                let actions: [UInt16: Input] = [
+                    123: .left, 124: .right, 125: .down, 126: .up, 36: .accept,
+                    76: .accept, 116: .filterPrevious, 121: .filterNext, 53: .back,
+                ]
+                if let action = actions[e.keyCode] {
+                    self.model.galleryInput.send(action)
+                    return nil
+                }
+            }
             if let prefs = self.preferences, e.window === prefs {
                 if self.model.listening != nil {
                     if !e.isARepeat && !e.modifierFlags.contains(.shift) { self.model.record(e) }
@@ -359,6 +418,11 @@ final class OrbitApp: NSObject, NSApplicationDelegate, NSWindowDelegate {
                     return e
                 }
                 if e.keyCode == 53 {
+                    prefs.close()
+                    return nil
+                }
+                if SelectionKeys.handles(e) || GlassWeb.ownsNavigation(e) { return e }
+                if self.model.preferencesTab == .general && (e.keyCode == 36 || e.keyCode == 76) {
                     prefs.close()
                     return nil
                 }
@@ -387,6 +451,7 @@ final class OrbitApp: NSObject, NSApplicationDelegate, NSWindowDelegate {
                 }
                 return e
             }
+            if SelectionKeys.handles(e) { return e }
             guard let input = self.model.navigation.keyboard(e.keyCode) else { return e }
             if !e.isARepeat || input.isDirection {
                 UISounds.input(input)
@@ -394,16 +459,6 @@ final class OrbitApp: NSObject, NSApplicationDelegate, NSWindowDelegate {
             }
             return nil
         }
-        #if PREVIEW
-            model.prefs.candyTheme = "Atomic Purple"
-            model.prefs.platformStates?[SystemID.wii.id] = nil
-            model.prefs.platform = .wii
-            model.prefs.language = "pt"
-            print("Controles físicos", GCController.controllers().count)
-            pads.attach(GCController.withExtendedGamepad())
-            window.setContentSize(NSSize(width: 1240, height: 790))
-            capture(host)
-        #endif
     }
     func settingsInput(_ key: Input) {
         if model.editingPlatform != nil && model.preferencesTab == .platforms {
@@ -432,7 +487,7 @@ final class OrbitApp: NSObject, NSApplicationDelegate, NSWindowDelegate {
         if preferences == nil {
             let panel = SettingsWindow(
                 contentRect: NSRect(
-                    x: 0, y: 0, width: 670 + 2 * SettingsWindow.shadowMargin,
+                    x: 0, y: 0, width: 688 + 2 * SettingsWindow.shadowMargin,
                     height: SettingsTab.platforms.contentHeight + 2 * SettingsWindow.shadowMargin),
                 styleMask: .borderless,
                 backing: .buffered, defer: false)
@@ -445,7 +500,7 @@ final class OrbitApp: NSObject, NSApplicationDelegate, NSWindowDelegate {
             let host = NSHostingView(
                 rootView: OrbitSettings(m: model, resize: { [weak panel] tab in panel?.resize(for: tab) }) {
                     [weak panel] in panel?.close()
-                }.shadow(color: .black.opacity(0.42), radius: 6, y: 4).padding(SettingsWindow.shadowMargin))
+                })
             host.sizingOptions = []
             panel.contentView = host
             panel.center()
@@ -474,210 +529,13 @@ final class OrbitApp: NSObject, NSApplicationDelegate, NSWindowDelegate {
     }
     @objc func refresh() { model.reload() }
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
-    #if PREVIEW
-        func capture(_ host: NSView, index idx: Int = 0) {
-            let screens = [
-                "home", "games", "emulator", "general", "navigation", "keyboard", "files", "platforms", "themes",
-                "english", "enplatforms", "last", "enhome", "many", "menu", "light", "error", "disabled",
-                "removed", "empty", "beforeCreate", "create", "custom", "edit", "editEnglish", "customHome",
-                "platformGames", "gameMenu", "archived", "confirmTrash", "headerMenu", "search",
-                "bondi", "narrow", "clear", "ice", "glyph", "matrix", "tangerine", "danger",
-            ]
-            guard screens.indices.contains(idx) else { return }
-            let name = screens[idx]
-            // Schedule each step after the preceding render, independent of PNG encoding time.
-            let delay = idx == 0 || idx == 27 ? 1.6 : (idx == 13 ? 2.6 : 1.05)
-            DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
-                defer { self.capture(host, index: idx + 1) }
-                let view =
-                    (name == "menu" ? CandyPopup.shared.panel?.contentView : nil)
-                    ?? (self.preferences?.isVisible == true
-                        ? self.preferences!.contentView! : (self.window.attachedSheet?.contentView ?? host))
-                if self.preferences?.isVisible == true {
-                    precondition(
-                        view.bounds.height == self.model.preferencesTab.contentHeight + 2
-                            * SettingsWindow.shadowMargin)
-                }
-                view.layoutSubtreeIfNeeded()
-                if let bitmap = view.bitmapImageRepForCachingDisplay(in: view.bounds) {
-                    view.cacheDisplay(in: view.bounds, to: bitmap)
-                    // The contextual menu is a separate child window. Capture its actual screen placement.
-                    if name == "gameMenu", let panel = CandyPopup.shared.panel,
-                        let menu = panel.contentView,
-                        let layer = menu.bitmapImageRepForCachingDisplay(in: menu.bounds),
-                        let context = NSGraphicsContext(bitmapImageRep: bitmap)
-                    {
-                        menu.cacheDisplay(in: menu.bounds, to: layer)
-                        let rect = self.window.convertFromScreen(panel.frame)
-                        NSGraphicsContext.saveGraphicsState()
-                        NSGraphicsContext.current = context
-                        layer.draw(in: rect)
-                        NSGraphicsContext.restoreGraphicsState()
-                    }
-                    try? bitmap.representation(using: .png, properties: [:])?.write(
-                        to: URL(fileURLWithPath: CommandLine.arguments[1] + "/" + name + ".png"))
-                }
-                if idx == 0 { self.model.go(.games) }
-                switch idx {
-                case 1:
-                    self.model.go(.home)
-                    self.model.setup(.wii)
-                case 2:
-                    self.model.panel = nil
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { self.configure() }
-                case 3:
-                    precondition(
-                        self.preferences?.canBecomeKey == true && self.preferences?.styleMask == .borderless)
-                    self.settingsInput(.next)
-                case 4: self.model.deviceTab = 1
-                case 5: self.folders()
-                case 6: self.emulators()
-                case 7:
-                    if let link = ScrollLink.sample, link.metrics.visible {
-                        let target = link.metrics.maximum / 2
-                        link.move(target)
-                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) {
-                            print("Fader", link.metrics.offset, target)
-                            precondition(abs(link.metrics.offset - target) < 2)
-                            self.themes()
-                        }
-                    } else {
-                        self.themes()
-                    }
-                case 8:
-                    self.model.language("en")
-                    self.configure()
-                case 9: self.emulators()
-                case 10: self.model.expandedPlatform = .genesis
-                case 11: self.preferences?.close()
-                case 12:
-                    self.model.library.games = (1...32).map {
-                        Game(path: "/samples/\($0).rvz", system: .wii, name: "Sample \($0)", cover: nil)
-                    }
-                    self.model.go(.games)
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.18) {
-                        for _ in 0..<4 { self.model.handle(.down) }
-                    }
-                case 13:
-                    print(
-                        "Selection", self.model.cursor ?? "nil", self.model.columns,
-                        ScrollLink.sample?.metrics as Any)
-                    fflush(stdout)
-                    let items = SystemID.builtIns.map { s in
-                        CandyChoice(s.name, checked: s == .wii) { self.model.filter = s }
-                    }
-                    CandyPopup.shared.show(
-                        items, self.model.palette,
-                        from: NSRect(
-                            x: self.window.frame.midX - 300, y: self.window.frame.midY + 180, width: 208,
-                            height: 30), in: self.window)
-                case 14:
-                    CandyPopup.shared.focus = 0
-                    CandyPopup.shared.navigate(.down)
-                    CandyPopup.shared.navigate(.accept)
-                    precondition(self.model.filter == .nintendo)
-                    self.model.prefs.candyTheme = "Cartridge"
-                    self.emulators()
-                case 15:
-                    self.preferences?.close()
-                    self.model.error = "Could not open this game."
-                case 16:
-                    self.model.error = nil
-                    self.model.prefs.candyTheme = "Atomic Purple"
-                    self.model.language("pt")
-                    self.model.setEnabled(.wii, false)
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) {
-                        self.model.settings(.platforms, system: .wii)
-                    }
-                case 17:
-                    self.model.removePlatform(.wii)
-                case 18:
-                    self.preferences?.close()
-                    for system in self.model.platforms { self.model.setEnabled(system, false) }
-                    self.model.go(.home)
-                case 19:
-                    self.emulators()
-                case 20: self.addPlatform()
-                case 21:
-                    let id = self.model.editingPlatform!
-                    let sample =
-                        self.model.platformNameTaken("Dreamcast", except: id)
-                        ? "Demo " + String(id.id.suffix(6)) : "Dreamcast"
-                    precondition(
-                        self.model.savePlatform(
-                            id, name: sample, extensions: "gdi, cdi, chd", emulator: nil, folder: nil))
-                case 22:
-                    self.model.editingPlatform = self.model.expandedPlatform
-                case 23: self.model.language("en")
-                case 24: self.preferences?.close()
-                case 25:
-                    self.model.language("pt")
-                    let s = self.model.currentPlatform!
-                    self.model.library.games = (1...12).map {
-                        Game(path: "/samples/\($0).gdi", system: s, name: "Jogo \($0)", cover: nil)
-                    }
-                    self.model.viewGames(s)
-                case 26:
-                    self.model.handle(.filterNext)
-                    precondition(self.model.order == .recent)
-                    self.model.handle(.filterPrevious)
-                    precondition(self.model.order == .name)
-                    self.model.cursor = self.model.visible.last?.id
-                    self.model.handle(.gameMenu)
-                case 27:
-                    precondition(CandyPopup.shared.showingMenu)
-                    CandyPopup.shared.navigate(.down)
-                    CandyPopup.shared.navigate(.down)
-                    CandyPopup.shared.navigate(.accept)
-                    precondition(self.model.visible.count == 11)
-                    self.model.toggleArchiveView()
-                case 28:
-                    precondition(self.model.visible.count == 1 && self.model.visible[0].name == "Jogo 12")
-                    self.model.requestDelete(self.model.visible[0])
-                case 29:
-                    self.model.notice = nil
-                    self.model.handle(.back)
-                    self.model.go(.home)
-                    self.model.handle(.gameMenu)
-                    self.model.handle(.right)
-                case 30:
-                    precondition(self.model.headerFocus == .refresh)
-                    self.model.handle(.back)
-                    self.model.handle(.favorite)
-                case 31:
-                    precondition(self.model.page == .games && self.model.headerFocus == nil)
-                    self.model.go(.home)
-                    self.model.prefs.candyTheme = "Bondi"
-                case 32:
-                    self.window.setContentSize(NSSize(width: 920, height: 614))
-                    self.model.viewGames(self.model.currentPlatform!)
-                case 33:
-                    self.model.prefs.candyTheme = "Clear"
-                    self.model.go(.home)
-                case 34: self.model.prefs.candyTheme = "Ice"
-                case 35: self.model.prefs.candyTheme = "Glyph"
-                case 36: self.model.prefs.candyTheme = "Dot Matrix"
-                case 37: self.model.prefs.candyTheme = "Tangerine"
-                case 38:
-                    self.model.requestDelete(self.model.library.games[0])
-                    self.model.trashSelected = true
-                case 39:
-                    self.model.handle(.back)
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.7) {
-                        precondition(self.model.deletion == nil && self.window.attachedSheet == nil)
-                        NSApp.terminate(nil)
-                    }
-                default: break
-                }
-            }
-        }
-    #endif
 }
 extension PadLabels {
     func symbol(for input: Input, navigation: NavigationConfig) -> String {
         let key = mini ? input.defaultButton : navigation.button(input)
         return symbols[key] ?? [
-            "LT": "lt.rectangle.roundedtop", "RT": "rt.rectangle.roundedtop", "LB": "lb.rectangle.roundedbottom",
+            "LT": "lt.rectangle.roundedtop", "RT": "rt.rectangle.roundedtop",
+            "LB": "lb.rectangle.roundedbottom",
             "RB": "rb.rectangle.roundedbottom",
         ][key] ?? key.lowercased() + ".circle"
     }

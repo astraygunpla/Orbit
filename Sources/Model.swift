@@ -1,3 +1,4 @@
+import Combine
 import SwiftUI
 import UniformTypeIdentifiers
 
@@ -20,13 +21,15 @@ enum SettingsTab: Int, CaseIterable {
 final class Model: ObservableObject {
     @Published var prefs: Settings
     private let persist: (Settings) throws -> Void
-    init(settings: Settings = Settings.read(), persist: @escaping (Settings) throws -> Void = { try $0.save() }) {
+    init(settings: Settings = Settings.read(), persist: @escaping (Settings) throws -> Void = { try $0.save() })
+    {
         var normalized = settings
+        if !["en", "pt"].contains(normalized.language ?? "") { normalized.language = "en" }
         normalized.migrateRemovedPlatforms()
         self.prefs = normalized
         self.persist = persist
     }
-    var english: Bool { prefs.language == "en" }
+    var english: Bool { prefs.language != "pt" }
     func t(_ pt: String, _ en: String) -> String { english ? en : pt }
     func countText(_ count: Int) -> String {
         count == 1 ? t("1 jogo", "1 game") : t("\(count) jogos", "\(count) games")
@@ -43,7 +46,7 @@ final class Model: ObservableObject {
     func language(_ value: String) {
         guard ["pt", "en"].contains(value) else { return }
         prefs.language = value
-        notice = nil
+        notices.removeAll { $0.undo == nil }
         save()
         updateMenu()
     }
@@ -125,9 +128,16 @@ final class Model: ObservableObject {
     @Published var page = Page.home
     @Published var filter: SystemID?
     @Published var search = ""
-    @Published var panel: SystemID?
+    let galleryInput = PassthroughSubject<Input, Never>()
+    @Published var galleryOpen = false
+    @Published var panel: SystemID? {
+        didSet { if panel != oldValue { galleryOpen = false } }
+    }
     @Published var pendingTheme: String?
-    var palette: Candy { Candy.named(pendingTheme ?? prefs.candyTheme ?? "Bondi") }
+    var palette: Candy {
+        Candy.named(pendingTheme ?? prefs.candyTheme ?? "Bondi")
+            .contrast(NSWorkspace.shared.accessibilityDisplayShouldIncreaseContrast)
+    }
     func chooseTheme(_ action: Input) {
         let all = Candy.themes
         let index = all.firstIndex(where: { $0.id == palette.id }) ?? 0
@@ -146,13 +156,22 @@ final class Model: ObservableObject {
     }
     @Published var scanning = false
     @Published var busy = false
-    @Published var notice: String? {
-        didSet { if notice == nil { undoArchive = nil } }
+    struct Notice: Identifiable {
+        let id = UUID()
+        let message: String
+        let undo: Game?
+        var duration: TimeInterval { undo == nil ? 4 : 8 }
     }
-    private var noticeID = UUID()
-    private(set) var undoArchive: Game?
-    func undoArchiveChange() {
-        guard let game = undoArchive, library.games.contains(where: { $0.id == game.id }) else { return }
+    @Published private(set) var notices: [Notice] = []
+    var undoArchive: Game? { notices.last(where: { $0.undo != nil })?.undo }
+    func dismiss(_ id: UUID) { notices.removeAll { $0.id == id } }
+    func clearNotices() { notices.removeAll() }
+    func undoArchiveChange(_ id: UUID? = nil) {
+        guard let item = notices.last(where: { $0.undo != nil && (id == nil || $0.id == id) }),
+            let game = item.undo
+        else { return }
+        dismiss(item.id)
+        guard library.games.contains(where: { $0.id == game.id }) else { return }
         toggleArchive(game, offerUndo: false)
     }
     @Published var error: String?
@@ -184,6 +203,17 @@ final class Model: ObservableObject {
     }
     @Published var searchTrigger = 0
     @Published var pad: PadLabels?
+    // The connected controller remains available while the keyboard drives navigation.
+    enum HintDevice { case keyboard, controller }
+    @Published private var hintDevice: HintDevice?
+    func noteInput(_ device: HintDevice) {
+        if hintDevice != device { hintDevice = device }
+    }
+    var hintPad: PadLabels? { hintDevice == .keyboard ? nil : pad }
+    var usesPadTabShortcuts: Bool { hintPad?.mini == false }
+    func tabShortcut(_ input: Input) -> String {
+        usesPadTabShortcuts ? navigation.button(input) : keyLabel(input)
+    }
     @Published var cursor: String? {
         didSet { if let menuTarget, cursor != menuTarget { self.menuTarget = nil } }
     }
@@ -231,17 +261,17 @@ final class Model: ObservableObject {
     func save() {
         do { try persist(prefs) } catch {
             self.error =
-                t("Não foi possível salvar os ajustes. ", "Could not save settings. ") + error.localizedDescription
+                t("Não foi possível salvar os ajustes. ", "Could not save settings. ")
+                + error.localizedDescription
         }
     }
     func notify(_ message: String, undo: Game? = nil) {
-        let token = UUID()
-        noticeID = token
-        undoArchive = undo
-        notice = message
-        DispatchQueue.main.asyncAfter(deadline: .now() + (undo == nil ? 2.5 : 6)) { [weak self] in
-            guard let self, self.noticeID == token else { return }
-            self.notice = nil
+        // A new action on the same game supersedes its previous inverse.
+        notices.removeAll { $0.undo == nil || (undo != nil && $0.undo?.id == undo?.id) }
+        let item = Notice(message: message, undo: undo)
+        notices.append(item)
+        DispatchQueue.main.asyncAfter(deadline: .now() + item.duration) { [weak self] in
+            self?.dismiss(item.id)
         }
     }
     func reload(_ announce: Bool = true) {
@@ -339,6 +369,7 @@ final class Model: ObservableObject {
         beginPlatformManagement()
         prefs.deletePlatform(s)
         library.games.removeAll { $0.system == s }
+        notices.removeAll { $0.undo?.system == s }
         if panel == s { panel = nil }
         if editingPlatform == s { editingPlatform = nil }
         if expandedPlatform == s { expandedPlatform = nil }
@@ -393,6 +424,7 @@ final class Model: ObservableObject {
         do {
             try moveToTrash(URL(fileURLWithPath: game.path))
             library.games.removeAll { $0.path == game.path }
+            notices.removeAll { $0.undo?.path == game.path }
             prefs.archived?.remove(game.path)
             prefs.favorites.remove(game.path)
             prefs.covers[game.path] = nil
@@ -485,7 +517,9 @@ final class Model: ObservableObject {
         save()
     }
     var unreadableCover: String {
-        t("Não foi possível ler a capa. Escolha outra imagem.", "Could not read this cover. Choose another image.")
+        t(
+            "Não foi possível ler a capa. Escolha outra imagem.",
+            "Could not read this cover. Choose another image.")
     }
     func imagePath() -> String? {
         let pick = NSOpenPanel()

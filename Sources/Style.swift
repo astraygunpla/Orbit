@@ -36,9 +36,9 @@ struct Action: View {
         Button(action: action) {
             HStack(spacing: 9) {
                 Symbol(symbol, size: title.isEmpty ? 22 : 19)
-                if !title.isEmpty { Text(title).font(.space(15, primary ? .bold : .regular)) }
+                if !title.isEmpty { Text(title).orbitFont(15, primary ? .bold : .regular) }
             }
-            .padding(.horizontal, title.isEmpty ? 0 : 21).frame(minWidth: 46, minHeight: 46)
+            .padding(.horizontal, title.isEmpty ? 0 : 21).frame(minWidth: 44, minHeight: 44)
         }.buttonStyle(CandyKey(main: primary)).lift()
     }
 }
@@ -53,7 +53,7 @@ struct Icon: View {
     }
     var body: some View {
         Button(action: action) {
-            Symbol(name, size: 21).frame(width: 38, height: 38)
+            Symbol(name, size: 21).frame(width: 36, height: 36)
 
         }.buttonStyle(CandyKey()).lift().candyTip(hint).accessibilityLabel(hint)
     }
@@ -63,8 +63,8 @@ struct Brand: View {
     var body: some View {
         let mark = Image(nsImage: Art.named("OrbitLogo", "svg")).renderingMode(.template).resizable()
         // Cast the shadow from the negative space, then clip it inside the lettering.
-        c.board.overlay(c.top.opacity(c.density)).saturation(1.12)
-            .overlay(Color.black.opacity(c.id == "Bondi" ? 0.64 : 0.24))
+        c.barInk.opacity(c.highContrast ? 1 : 0.78)
+            .overlay(Color.black.opacity(c.highContrast ? 0 : 0.14))
             .overlay {
                 Color.black.overlay {
                     mark.blur(radius: 1.45).offset(y: 1.7).blendMode(.destinationOut)

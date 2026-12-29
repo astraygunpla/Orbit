@@ -5,118 +5,82 @@ struct OrbitSettings: View {
     let resize: (SettingsTab) -> Void
     let close: () -> Void
     @State private var confirming: SystemID?
-    private var c: Candy { m.palette }
+    @Environment(\.colorSchemeContrast) private var contrast
+    private var c: Candy { m.palette.contrast(contrast == .increased) }
     private var nav: NavigationConfig { m.navigation }
     private var gamepad: Bool { m.deviceTab == 0 }
-    func tab(_ i: SettingsTab, _ label: String, _ symbol: OrbitIcon) -> some View {
-        CandyTab(label: label, icon: symbol, active: m.preferencesTab == i, ink: c.ink, lamp: c.lamp) {
-            m.preferencesTab = i
-            if i == .platforms && m.expandedPlatform == nil { m.expandedPlatform = m.filter ?? m.currentPlatform }
-        }
-    }
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            HStack {
-                HStack(spacing: 20) {
-                    Text(m.t("Configurações", "Settings")).font(.space(21, .bold))
-                    CandyVents().frame(width: 120)
-                    Spacer()
-                }.frame(maxHeight: .infinity).overlay(WindowHandle())
-                Icon(.close, m.t("Fechar", "Close"), close)
-            }.padding(.horizontal, c.dialogWall + 10).padding(.top, 10).frame(height: 68).foregroundStyle(c.barInk)
-            VStack(alignment: .leading, spacing: 9) {
-                HStack(spacing: 2) {
-                    tab(.general, m.t("Geral", "General"), .settings)
-                    tab(.navigation, m.t("Navegação", "Navigation"), .gamepad)
-                    tab(.files, m.t("Arquivos", "Files"), .folder)
-                    tab(.platforms, m.t("Plataformas", "Platforms"), .platforms)
-                    tab(.themes, m.t("Temas", "Themes"), .theme)
-                }
-                CandySeparator()
-                if m.preferencesTab == .platforms, let id = m.editingPlatform {
-                    PlatformEditor(m: m, id: id).id(id)
-                } else {
-                    Group {
-                        switch m.preferencesTab {
-                        case .general: generalView
-                        case .navigation: navigationView
-                        case .files: GameFolders(m: m)
-                        case .platforms: PlatformSettings(m: m, confirming: $confirming)
-                        case .themes: ThemeSelector(m: m)
+        let side = c.settingsWall
+        ZStack(alignment: .topLeading) {
+            GlassWeb(
+                kind: .settings, c: c, tab: m.preferencesTab.rawValue, english: m.english,
+                sound: m.prefs.interfaceSounds ?? true, model: m, close: close)
+            WindowHandle().frame(width: 565, height: 42)
+                .padding(.top, side).padding(.leading, 30)
+            if m.preferencesTab != .general {
+                VStack(alignment: .leading, spacing: 10) {
+                    if m.preferencesTab == .platforms, let id = m.editingPlatform {
+                        PlatformEditor(m: m, id: id).id(id)
+                    } else {
+                        Group {
+                            switch m.preferencesTab {
+                            case .general: EmptyView()
+                            case .navigation: navigationView
+                            case .files: GameFolders(m: m)
+                            case .platforms: PlatformSettings(m: m, confirming: $confirming)
+                            case .themes: ThemeSelector(m: m)
+                            }
+                        }.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                        HStack {
+                            if m.preferencesTab == .platforms {
+                                Button {
+                                    m.newPlatform()
+                                } label: {
+                                    GlyphLabel(m.t("Nova plataforma", "New platform"), .add)
+                                }.buttonStyle(CandyKey(compact: true, padded: true))
+                            }
+                            if m.preferencesTab == .files {
+                                Button {
+                                    m.chooseFolders()
+                                } label: {
+                                    GlyphLabel(m.t("Adicionar pasta…", "Add folder…"), .folderAdd)
+                                }.buttonStyle(CandyKey(compact: true, padded: true))
+                            }
+                            if m.preferencesTab == .themes && m.pendingTheme != nil {
+                                Button(m.t("Cancelar", "Cancel")) { m.chooseTheme(.back) }.buttonStyle(
+                                    CandyKey(compact: true, padded: true))
+                            }
+                            if m.preferencesTab == .navigation {
+                                Button(m.t("Restaurar padrões", "Restore defaults")) {
+                                    m.configureInput { $0 = NavigationConfig() }
+                                }.buttonStyle(CandyKey(compact: true, padded: true))
+                            }
+                            Spacer()
+                            Button(m.t("Concluído", "Done")) {
+                                if m.preferencesTab == .themes { m.chooseTheme(.accept) }
+                                close()
+                            }.buttonStyle(CandyKey(main: confirming == nil, padded: true))
+                                .keyboardShortcut(.defaultAction)
                         }
-                    }.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-                    HStack {
-                        if m.preferencesTab == .platforms {
-                            Button {
-                                m.newPlatform()
-                            } label: {
-                                GlyphLabel(m.t("Nova plataforma", "New platform"), .add)
-                            }.buttonStyle(CandyKey(compact: true, padded: true))
-                        }
-                        if m.preferencesTab == .files {
-                            Button {
-                                m.chooseFolders()
-                            } label: {
-                                GlyphLabel(m.t("Adicionar pasta…", "Add folder…"), .folderAdd)
-                            }.buttonStyle(CandyKey(compact: true, padded: true))
-                        }
-                        if m.preferencesTab == .themes && m.pendingTheme != nil {
-                            Button(m.t("Cancelar", "Cancel")) { m.chooseTheme(.back) }.buttonStyle(
-                                CandyKey(compact: true, padded: true))
-                        }
-                        if m.preferencesTab == .navigation {
-                            Button(m.t("Restaurar padrões", "Restore defaults")) {
-                                m.configureInput { $0 = NavigationConfig() }
-                            }.buttonStyle(CandyKey(compact: true, padded: true))
-                        }
-                        Spacer()
-                        Button(m.t("Concluído", "Done")) {
-                            if m.preferencesTab == .themes { m.chooseTheme(.accept) }
-                            close()
-                        }.buttonStyle(CandyKey(main: confirming == nil, padded: true))
-                            .keyboardShortcut(.defaultAction)
                     }
-                }
-            }.padding(.horizontal, 16).padding(.vertical, 14).plate(c).padding(.horizontal, c.dialogWall)
-                .padding(.top, 6).padding(.bottom, c.dialogWall)
-        }.frame(width: 658, height: m.preferencesTab.contentHeight - 12).font(.space(14, .regular))
-            .candyPanel(c, header: 68).environment(\.candy, c)
+                }.padding(.horizontal, 20 + side)
+                    .padding(.top, 130 + side).padding(.bottom, 20 + side * 1.2)
+                    .foregroundStyle(c.ink).environment(\.colorScheme, c.dark ? .dark : .light)
+            }
+        }.frame(width: 688, height: m.preferencesTab.contentHeight)
+            .floatingShell(wall: side, margin: SettingsWindow.shadowMargin)
+            .orbitFont(14).environment(\.candy, c).preferredColorScheme(.dark)
             .onChange(of: m.preferencesTab) { _, tab in
                 confirming = nil
                 resize(tab)
             }
             .onChange(of: m.deviceTab) { _, _ in m.listening = nil }
     }
-    var generalView: some View {
-        VStack(spacing: 15) {
-            HStack {
-                GlyphLabel(m.t("Idioma", "Language"), .language)
-                Spacer()
-                CandySegments(
-                    labels: ["Português", "English"],
-                    selected: Binding(get: { m.english ? 1 : 0 }, set: { m.language($0 == 1 ? "en" : "pt") })
-                ).frame(width: 224)
-            }
-            CandySeparator()
-            Toggle(
-                isOn: Binding(
-                    get: { m.prefs.interfaceSounds ?? true },
-                    set: { enabled in
-                        m.prefs.interfaceSounds = enabled
-                        UISounds.enabled = enabled
-                        UISounds.play(.confirm)
-                        m.save()
-                    })
-            ) {
-                GlyphLabel(m.t("Sons da interface", "Interface sounds"), .sound)
-            }.toggleStyle(CandySwitch())
-        }.padding(16).background(c.sheet, in: RoundedRectangle(cornerRadius: 13))
-    }
     func bindings(_ inputs: [Input]) -> some View {
         VStack(spacing: 7) {
             ForEach(inputs, id: \.rawValue) { input in
                 HStack {
-                    Text(m.inputTitle(input)).font(.space(13, m.listening == input ? .semibold : .regular))
+                    Text(m.inputTitle(input)).orbitFont(13, m.listening == input ? .bold : .regular)
                         .lineLimit(1).minimumScaleFactor(0.85)
                     Spacer(minLength: 4)
                     if gamepad {
@@ -132,10 +96,11 @@ struct OrbitSettings: View {
                             m.listening = m.listening == input ? nil : input
                         } label: {
                             Text(m.listening == input ? m.t("Aguardando…", "Listening…") : m.keyLabel(input))
-                                .frame(width: 98, height: 30)
-                        }.buttonStyle(CandyKey(compact: true, latched: m.listening == input)).accessibilityLabel(
-                            m.inputTitle(input)
-                        ).accessibilityValue(m.keyLabel(input))
+                                .orbitFont(13).frame(width: 98, height: 30)
+                        }.buttonStyle(CandyKey(compact: true, latched: m.listening == input))
+                            .accessibilityLabel(
+                                m.inputTitle(input)
+                            ).accessibilityValue(m.keyLabel(input))
                     }
                 }
             }
@@ -163,14 +128,15 @@ struct OrbitSettings: View {
                         "Pressione uma tecla sem modificadores ou clique de novo para cancelar.",
                         "Press a key without modifiers or click again to cancel.")
             )
-            .font(.space(13, .regular)).foregroundStyle(m.listening == nil ? c.dim : c.ink)
+            .orbitFont(13).foregroundStyle(m.listening == nil ? c.dim : c.ink)
             CandyScroll {
                 VStack(spacing: 7) {
                     if gamepad {
                         VStack(spacing: 4) {
                             Toggle(
                                 m.t("Analógico esquerdo", "Left stick"),
-                                isOn: Binding(get: { nav.stick }, set: { v in m.configureInput { $0.stick = v } })
+                                isOn: Binding(
+                                    get: { nav.stick }, set: { v in m.configureInput { $0.stick = v } })
                             ).toggleStyle(CandySwitch())
                             CandySlider(
                                 title: m.t("Zona morta", "Dead zone"), range: 10...90, step: 1, unit: "%",
@@ -179,12 +145,14 @@ struct OrbitSettings: View {
                                     set: { v in m.configureInput { $0.deadZone = v / 100 } })
                             ).disabled(!nav.stick).opacity(nav.stick ? 1 : 0.45)
                             CandySlider(
-                                title: m.t("Intervalo de repetição", "Repeat interval"), range: 65...300, step: 5,
+                                title: m.t("Intervalo de repetição", "Repeat interval"), range: 65...300,
+                                step: 5,
                                 unit: " ms",
                                 value: Binding(
-                                    get: { nav.repeatDelay }, set: { v in m.configureInput { $0.repeatDelay = v } }
+                                    get: { nav.repeatDelay },
+                                    set: { v in m.configureInput { $0.repeatDelay = v } }
                                 ))
-                        }.padding(11).background(c.sheet, in: RoundedRectangle(cornerRadius: 12))
+                        }.padding(11).candyCard(c)
                         CandySeparator(title: m.t("Botões", "Buttons"))
                     }
                     HStack(spacing: 12) {
@@ -197,16 +165,13 @@ struct OrbitSettings: View {
                             gamepad
                                 ? [.previous, .next, .filterPrevious, .filterNext]
                                 : [.previous, .next, .filterPrevious, .filterNext, .favorite])
-                    }.padding(10).background(c.sheet, in: RoundedRectangle(cornerRadius: 12))
+                    }.padding(10).candyCard(c)
                 }.padding(.vertical, 3)
             }.id(m.deviceTab)
         }
     }
 }
 extension Model {
-    func keyLabel(_ input: Input) -> String {
-        navigation.code(input) == 49 ? t("Espaço", "Space") : navigation.label(input)
-    }
     func inputTitle(_ input: Input) -> String {
         switch input {
         case .left: return t("Esquerda", "Left")
@@ -235,5 +200,5 @@ private struct WindowHandle: NSViewRepresentable {
 }
 
 extension SettingsTab {
-    var contentHeight: CGFloat { self == .general ? 380 : 618 }
+    var contentHeight: CGFloat { self == .general ? 439 : 658 }
 }

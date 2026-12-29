@@ -45,26 +45,31 @@ extension View {
 
 struct CandyNotice: View {
     @ObservedObject var m: Model
-    let message: String
+    let item: Model.Notice
+    var message: String { item.undo.map { item.message + " · " + $0.name } ?? item.message }
     let c: Candy
     var body: some View {
         HStack(spacing: 12) {
-            Text(message).font(.space(14, .medium)).lineLimit(2)
-            if m.undoArchive != nil {
-                Button(m.t("Desfazer", "Undo")) { m.undoArchiveChange() }
+            Text(message).orbitFont(14).lineLimit(2)
+            if item.undo != nil {
+                Button(m.t("Desfazer", "Undo")) { m.undoArchiveChange(item.id) }
                     .buttonStyle(CandyKey(compact: true, padded: true))
-                    .candyTip(m.t("Desfazer  ⌘Z", "Undo  ⌘Z"))
+                    .candyTip(
+                        item.undo?.id == m.undoArchive?.id
+                            ? m.t("Desfazer  ⌘Z", "Undo  ⌘Z") : m.t("Desfazer", "Undo"))
             }
             Button {
-                m.notice = nil
+                m.dismiss(item.id)
             } label: {
                 Symbol(.close, size: 16).frame(width: 28, height: 28)
             }.buttonStyle(Tactile()).accessibilityLabel(m.t("Fechar", "Close")).candyTip(m.t("Fechar", "Close"))
         }.foregroundStyle(c.ink).padding(.leading, 20).padding(.trailing, 10).frame(minHeight: 46)
             .background(c.plate.opacity(0.9), in: Capsule())
-            .background(.regularMaterial, in: Capsule())
+            .background {
+                if c.highContrast { Capsule().fill(c.plate) } else { Capsule().fill(.regularMaterial) }
+            }
             .overlay(Mould(c: c, wall: 10).clipShape(Capsule()))
-            .shadow(color: c.shell.opacity(0.38), radius: 7, y: 4).padding(.bottom, m.dashboard ? 138 : 88)
+            .shadow(color: c.shell.opacity(0.38), radius: 7, y: 4)
             .onChange(of: message, initial: true) { _, value in
                 AccessibilityNotification.Announcement(value).post()
             }
@@ -77,7 +82,7 @@ struct CandyAlert: View {
         VStack(alignment: .leading, spacing: 18) {
             HStack(spacing: 12) {
                 Symbol(.warning, size: 27).foregroundStyle(c.danger)
-                Text(m.error ?? "").font(.space(15, .medium)).fixedSize(horizontal: false, vertical: true)
+                Text(m.error ?? "").orbitFont(15).fixedSize(horizontal: false, vertical: true)
             }
             CandySeparator()
             HStack {
@@ -95,7 +100,7 @@ struct CandyKbd: View {
     let dark: Bool
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: 5, style: .circular)
-        Text(label).font(.mono(12, active: true)).padding(.horizontal, 6).frame(minWidth: 22, minHeight: 22)
+        Text(label).orbitFont(13).padding(.horizontal, 6).frame(minWidth: 22, minHeight: 22)
             .background(
                 LinearGradient(
                     colors: [.white.opacity(dark ? 0.03 : 0.16), .white.opacity(dark ? 0.06 : 0.34)],
@@ -110,6 +115,7 @@ struct CandyKbd: View {
     }
 }
 struct CandyTab: View {
+    @Environment(\.isFocused) private var focused
     let label: String
     var icon: OrbitIcon?
     let active: Bool
@@ -121,10 +127,11 @@ struct CandyTab: View {
             VStack(spacing: 8) {
                 HStack(spacing: 6) {
                     if let icon { Symbol(icon, size: 15) }
-                    Text(label.uppercased()).tracking(0.75).font(.mono(12.5, active: active)).fixedSize()
+                    Text(label.uppercased()).orbitFont(13, active ? .bold : .regular).fixedSize()
                 }.foregroundStyle(ink.opacity(active ? 1 : 0.94))
-                LED(on: active, light: lamp, width: 22)
+                LED(on: active, light: lamp, width: active && focused ? 33 : 25)
             }.padding(.horizontal, 11).frame(height: 36).offset(y: 1)
-        }.buttonStyle(Tactile()).lift().accessibilityLabel(label).accessibilityAddTraits(active ? .isSelected : [])
+        }.buttonStyle(Tactile()).focusable(false).lift().accessibilityLabel(label).accessibilityAddTraits(
+            active ? .isSelected : [])
     }
 }

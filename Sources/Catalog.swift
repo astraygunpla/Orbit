@@ -12,7 +12,7 @@ struct Catalog: View {
                 m.showingArchive
                     ? m.t("Buscar arquivados", "Search archive") : m.t("Buscar jogos", "Search games"),
                 text: $m.search
-            ).textFieldStyle(.plain).focused(
+            ).orbitFont(14).textFieldStyle(.plain).focused(
                 $focus
             )
             .onSubmit {
@@ -58,16 +58,18 @@ struct Catalog: View {
                             GlyphLabel(m.showingArchive ? m.t("Arquivados", "Archived") : "", .archive)
                         }.buttonStyle(CandyKey(compact: true, padded: true, latched: m.showingArchive))
                             .candyTip(
-                                m.showingArchive ? m.t("Ver jogos", "View games") : m.t("Arquivados", "Archived")
+                                m.showingArchive
+                                    ? m.t("Ver jogos", "View games") : m.t("Arquivados", "Archived")
                             )
                             .accessibilityLabel(
-                                m.showingArchive ? m.t("Ver jogos", "View games") : m.t("Arquivados", "Archived"))
+                                m.showingArchive
+                                    ? m.t("Ver jogos", "View games") : m.t("Arquivados", "Archived"))
                     }
                 }
             } else {
                 HStack(spacing: 12) {
                     Icon(.back, m.t("Voltar às plataformas", "Back to platforms")) { m.go(.home) }
-                    Text(m.pageTitle(m.page)).font(.space(29, .bold))
+                    Text(m.pageTitle(m.page)).orbitFont(29, .bold)
                     Spacer()
                     searchField
                     Icon(.folder, m.t("Pastas de jogos", "Game folders")) {
@@ -107,7 +109,7 @@ struct Catalog: View {
                             : favoritesOnly
                                 ? m.t("Nenhum favorito aqui", "No favorites here")
                                 : m.t("Nenhum jogo encontrado", "No games found")
-                    ).font(.space(18, .semibold))
+                    ).orbitFont(18, .bold)
                     if !m.search.isEmpty {
                         Action(m.t("Limpar busca", "Clear search"), .close, primary: true) { m.search = "" }
                     } else if m.order == .favorites {
@@ -225,10 +227,10 @@ struct GameTile: View {
                             : m.t("Adicionar aos favoritos", "Add to favorites"))
             }
             VStack(alignment: .leading, spacing: 9) {
-                Text(m.prefs.short(game.system).uppercased() + "  ·  " + game.ext).font(
-                    .mono(12, active: selected)
+                Text(m.prefs.short(game.system).uppercased() + "  ·  " + game.ext).orbitFont(
+                    12, selected ? .bold : .regular
                 ).lineLimit(1).foregroundStyle(c.dim)
-                Text(game.name).font(.space(16, selected ? .bold : .regular)).lineLimit(2, reservesSpace: true)
+                Text(game.name).orbitFont(16, selected ? .bold : .regular).lineLimit(2, reservesSpace: true)
                     .contentShape(Rectangle()).onTapGesture {
                         m.cursor = game.id
                         UISounds.play(.move)
@@ -237,8 +239,8 @@ struct GameTile: View {
                     Button {
                         m.start(game)
                     } label: {
-                        GlyphLabel(m.t("Jogar", "Play"), .play).fixedSize().font(
-                            .space(13, selected ? .bold : .regular))
+                        GlyphLabel(m.t("Jogar", "Play"), .play).fixedSize().orbitFont(
+                            13, selected ? .bold : .regular)
                     }.buttonStyle(CandyKey(main: selected, compact: true, padded: true)).lift()
                     Spacer()
                     Button {
@@ -248,7 +250,7 @@ struct GameTile: View {
                             Text(player).lineLimit(1)
                             Symbol(.down, size: 13)
                         }
-                        .font(.space(12)).foregroundStyle(c.dim).frame(height: 32)
+                        .orbitFont(13).foregroundStyle(c.dim).frame(height: 32)
                     }.buttonStyle(Tactile()).lift()
                 }
             }.padding(14)
@@ -289,7 +291,8 @@ extension Model {
         let liked = prefs.favorites.contains(game.path)
         var items = [
             CandyChoice(
-                liked ? t("Remover dos favoritos", "Remove from favorites") : t("Favoritar", "Add to favorites"),
+                liked
+                    ? t("Remover dos favoritos", "Remove from favorites") : t("Favoritar", "Add to favorites"),
                 liked ? .unfavorite : .heart
             ) { self.favorite(game) },
             CandyChoice(t("Trocar capa…", "Change cover…"), .cover) { self.chooseArt(game: game) },
@@ -304,13 +307,16 @@ extension Model {
         items.append(
             CandyChoice(
                 isArchived(game) ? t("Desarquivar", "Unarchive") : t("Arquivar", "Archive"),
-                .archive, divider: true
+                .archive, divider: showingArchive || !hasArchive(game.system)
             ) { self.toggleArchive(game) })
-        items.append(CandyChoice(t("Excluir…", "Delete…"), .trash) { self.requestDelete(game) })
         if !showingArchive && hasArchive(game.system) {
             items.append(
-                CandyChoice(t("Ver arquivados", "View archive"), .inbox) { self.toggleArchiveView() })
+                CandyChoice(t("Ver arquivados", "View archive"), .inbox, divider: true) {
+                    self.toggleArchiveView()
+                })
         }
+        items.append(
+            CandyChoice(t("Excluir…", "Delete…"), .trash, destructive: true) { self.requestDelete(game) })
         return items
     }
 }
@@ -320,15 +326,15 @@ struct TrashConfirmation: View {
     let game: Game
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            GlyphLabel(m.t("Mover para o Lixo?", "Move to Trash?"), .trash, size: 23).font(.space(19, .bold))
-            Text(game.name).font(.space(16, .semibold)).lineLimit(2)
+            GlyphLabel(m.t("Mover para o Lixo?", "Move to Trash?"), .trash, size: 23).orbitFont(19, .bold)
+            Text(game.name).orbitFont(16, .bold).lineLimit(2)
             Text(
                 m.t(
                     "O arquivo abaixo será movido para o Lixo do macOS.",
                     "This file will be moved to the macOS Trash.")
             )
-            .font(.space(14)).fixedSize(horizontal: false, vertical: true)
-            Text(game.path).font(.space(13)).foregroundStyle(m.palette.dim).fixedSize(
+            .orbitFont(14).fixedSize(horizontal: false, vertical: true)
+            Text(game.path).orbitFont(13).foregroundStyle(m.palette.dim).fixedSize(
                 horizontal: false, vertical: true)
             CandySeparator()
             HStack {

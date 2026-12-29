@@ -4,6 +4,7 @@ struct Dashboard: View {
     @Environment(\.candy) private var c
     @Environment(\.accessibilityReduceMotion) private var reduce
     @ObservedObject var m: Model
+    @FocusState private var focusedPlatform: SystemID?
     var body: some View {
         if let current = m.currentPlatform { content(current) } else { NoPlatforms(m: m) }
     }
@@ -42,10 +43,17 @@ struct Dashboard: View {
                     if current == s { m.viewGames(s) } else { m.select(s) }
                 } label: {
                     Text(m.prefs.short(s))
-                        .navigationLabel(size: 19, selected: current == s)
+                        .orbitFont(19, current == s ? .bold : .regular)
                         .foregroundStyle(current == s ? c.ink : c.dim)
                         .fixedSize().padding(.horizontal, 13).frame(height: 42)
                 }.buttonStyle(Tactile()).lift().id(s).candyTip(m.prefs.name(s))
+                    .focused($focusedPlatform, equals: s).focusEffectDisabled()
+                    .overlay(alignment: .bottom) {
+                        if focusedPlatform == s {
+                            LED(on: true, light: c.lamp, width: 18)
+                                .padding(.bottom, 2).allowsHitTesting(false).accessibilityHidden(true)
+                        }
+                    }
                     .accessibilityAddTraits(current == s ? .isSelected : [])
                     .candyMenu {
                         [
@@ -86,7 +94,7 @@ struct Banner: View {
                 VStack(alignment: .leading, spacing: 21) {
                     HStack(spacing: 8) {
                         Symbol(.gamepad, size: 21)
-                        Text(m.countText(games.count)).font(.space(17, .bold))
+                        Text(m.countText(games.count)).orbitFont(17, .bold)
                     }
                     HStack(spacing: 11) {
                         if games.isEmpty && !m.hasArchive(s) {
@@ -129,7 +137,7 @@ struct NoPlatforms: View {
     var body: some View {
         VStack(spacing: 18) {
             Symbol(.platforms, size: 25).emptyIcon(m.palette)
-            Text(m.t("Nenhuma plataforma ativa", "No active platforms")).font(.space(18, .semibold))
+            Text(m.t("Nenhuma plataforma ativa", "No active platforms")).orbitFont(18, .bold)
             Action(m.t("Gerenciar plataformas", "Manage platforms"), .tune, primary: true) {
                 m.settings(.platforms)
             }

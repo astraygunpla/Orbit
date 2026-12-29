@@ -14,9 +14,9 @@ struct Mould: View {
             startPoint: .topLeading, endPoint: .bottomTrailing)
         let width = max(1.5, wall * 0.14)
         ZStack {
-            shape.strokeBorder(.black.opacity(0.55))
+            shape.strokeBorder(c.highContrast ? c.ink : .black.opacity(0.55))
             shape.inset(by: 1).strokeBorder(light, lineWidth: 1.4)
-            if !opaque {
+            if !opaque && !c.highContrast {
                 shape.inset(by: 2).strokeBorder(c.shell.opacity(0.42), lineWidth: wall * 0.52)
                     .blur(radius: wall * 0.19)
                 shape.inset(by: width).strokeBorder(
@@ -66,7 +66,8 @@ struct Mould: View {
                                 Path(rect),
                                 with: .linearGradient(
                                     Gradient(colors: [
-                                        .white.opacity(c.ribs), .white.opacity(c.ribs * 0.5), .black.opacity(0.13),
+                                        .white.opacity(c.ribs), .white.opacity(c.ribs * 0.5),
+                                        .black.opacity(0.13),
                                     ]),
                                     startPoint: .zero, endPoint: CGPoint(x: thickness, y: 0)))
                         }
@@ -108,22 +109,37 @@ struct CandyVents: View {
 }
 
 extension View {
-    func candyPanel(_ c: Candy, header: CGFloat, wall: CGFloat? = nil, rim: CGFloat = 6) -> some View {
-        let thickness = wall ?? c.dialogWall
-        let inner = RoundedRectangle(cornerRadius: thickness + 9, style: .circular)
-        let outer = RoundedRectangle(cornerRadius: thickness + 9 + rim, style: .circular)
-        return background(CandyCase(c: c, header: header)).clipShape(inner)
-            .overlay(Mould(c: c, wall: thickness)).padding(rim)
-            .background(c.desk).compositingGroup().clipShape(outer)
-    }
-    func candyCase(_ c: Candy, header: CGFloat) -> some View {
-        let shape = RoundedRectangle(cornerRadius: c.edge + 9, style: .circular)
-        return background(CandyCase(c: c, header: header)).clipShape(shape)
-            .overlay(Mould(c: c, wall: c.edge))
+    // The WebKit viewport ends at the outer glass. Keep the shadow in the transparent
+    // native margin so the desk cannot form a second rectangular frame.
+    func floatingShell(wall: CGFloat, margin: CGFloat) -> some View {
+        let shape = RoundedRectangle(cornerRadius: wall + 9, style: .circular)
+        return clipShape(shape)
             .background {
-                shape.fill(.black.opacity(0.65)).blur(radius: 10).offset(x: 5, y: 9)
-                shape.fill(c.shell.opacity(0.45)).blur(radius: 12).offset(x: 3, y: 5)
+                shape.fill(.black.opacity(0.34)).blur(radius: margin * 0.28)
+                    .offset(y: margin * 0.16).allowsHitTesting(false)
             }
+            .padding(margin)
+    }
+    func candyPanel(_ c: Candy, header: CGFloat, rim: CGFloat = 6) -> some View {
+        return background(
+            GlassWeb(kind: .panel, c: c, header: header)
+                .allowsHitTesting(false).accessibilityHidden(true)
+        )
+        .floatingShell(wall: c.dialogWall, margin: rim)
+    }
+    func candyCard(_ c: Candy) -> some View {
+        let shape = RoundedRectangle(cornerRadius: 17, style: .circular)
+        return background {
+            shape.fill(c.plate)
+                .overlay(shape.fill(c.dark ? .white.opacity(0.025) : .clear))
+                .shadow(color: Color(0x080a12).opacity(0.1), radius: 1, y: 1)
+                .shadow(color: Color(0x080a12).opacity(0.12), radius: 3, x: 1, y: 3)
+                .overlay(shape.strokeBorder(.white.opacity(c.dark ? 0.12 : 0.82), lineWidth: 1))
+                .overlay(
+                    shape.inset(by: -0.25).stroke(
+                        c.highContrast ? c.ink : .black.opacity(c.dark ? 0.85 : 0.26),
+                        lineWidth: c.highContrast ? 1 : 0.5))
+        }
     }
     func plate(_ c: Candy) -> some View {
         let shape = RoundedRectangle(cornerRadius: 9, style: .circular)
@@ -131,14 +147,17 @@ extension View {
             shape.fill(c.plate)
             shape.fill(
                 LinearGradient(
-                    colors: [.white.opacity(0.055), .clear, .black.opacity(0.055)],
+                    colors: [.white.opacity(0.035), .clear, .clear],
                     startPoint: .topLeading, endPoint: .bottomTrailing))
         }.clipShape(shape)
             .overlay(
                 shape.inset(by: 0.8).strokeBorder(.white.opacity(c.dark ? 0.10 : 0.62)).allowsHitTesting(false)
             )
             .overlay(shape.strokeBorder(.black.opacity(c.dark ? 0.72 : 0.32)).allowsHitTesting(false))
-            .background(shape.fill(.black.opacity(0.2)).blur(radius: 1.5).offset(x: 1, y: 2))
+            .background(shape.fill(Color(0x080a12).opacity(0.5)).blur(radius: 0.75).offset(y: 1))
+            .background(
+                shape.inset(by: 0.5).fill(Color(0x080a12).opacity(0.5)).blur(radius: 2).offset(x: 3.3, y: 3.4)
+            )
             .foregroundStyle(c.ink).environment(\.colorScheme, c.dark ? .dark : .light)
     }
 }

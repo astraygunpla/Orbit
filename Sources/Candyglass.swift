@@ -8,91 +8,6 @@ extension EnvironmentValues {
     }
 }
 
-struct CandyDesk: View {
-    let c: Candy
-    var body: some View {
-        Canvas { ctx, size in
-            ctx.fill(Path(CGRect(origin: .zero, size: size)), with: .color(c.desk))
-            for i in stride(from: 42, through: Int(size.width), by: 84) {
-                for j in stride(from: 42, through: Int(size.height), by: 84) {
-                    var cross = Path()
-                    cross.move(to: CGPoint(x: i - 17, y: j))
-                    cross.addLine(to: CGPoint(x: i + 17, y: j))
-                    cross.move(to: CGPoint(x: i, y: j - 17))
-                    cross.addLine(to: CGPoint(x: i, y: j + 17))
-                    ctx.stroke(cross, with: .color(.white.opacity(0.085)), lineWidth: 8)
-                }
-            }
-        }.allowsHitTesting(false)
-    }
-}
-
-struct CandyCase: View {
-    let c: Candy
-    let header: CGFloat
-    @Environment(\.accessibilityReduceTransparency) var opaque
-    var body: some View {
-        ZStack {
-            c.board.opacity(opaque ? 1 : 0.95)
-            Canvas { ctx, size in
-                for x in stride(from: 0, through: Int(size.width), by: 320) {
-                    for y in stride(from: -48, through: Int(size.height), by: 240) {
-                        var cc = ctx
-                        cc.translateBy(x: CGFloat(x), y: CGFloat(y))
-                        let sections = [
-                            CGRect(x: 0, y: 0, width: 112, height: 78),
-                            CGRect(x: 204, y: 78, width: 116, height: 92),
-                            CGRect(x: 0, y: 170, width: 150, height: 70),
-                            CGRect(x: 112, y: 0, width: 92, height: 78),
-                            CGRect(x: 150, y: 170, width: 54, height: 70),
-                        ]
-                        for (n, rect) in sections.enumerated() {
-                            let part = Path(roundedRect: rect.insetBy(dx: 1, dy: 1), cornerRadius: 6)
-                            cc.fill(part, with: .color(n < 3 ? .white.opacity(0.065) : .black.opacity(0.10)))
-                            cc.stroke(part, with: .color(.white.opacity(0.17)), lineWidth: 0.8)
-                            let socket = CGRect(x: rect.minX + 8, y: rect.minY + 9, width: 5, height: 5)
-                            cc.fill(Path(ellipseIn: socket), with: .color(.black.opacity(0.2)))
-                            cc.stroke(Path(ellipseIn: socket), with: .color(.white.opacity(0.15)), lineWidth: 0.7)
-                        }
-                        for i in 0..<12 {
-                            let pin = CGRect(x: 124 + i * 6, y: 14, width: 2, height: 46)
-                            cc.fill(Path(roundedRect: pin, cornerRadius: 1), with: .color(.white.opacity(0.11)))
-                        }
-                        for r in [3, 9, 19, 22] {
-                            let d = CGFloat(r)
-                            cc.stroke(
-                                Path(ellipseIn: CGRect(x: 49 - d, y: 122 - d, width: 2 * d, height: 2 * d)),
-                                with: .color(.white.opacity(0.17)), lineWidth: 1)
-                        }
-                        for i in 0..<10 {
-                            var trace = Path()
-                            trace.move(to: CGPoint(x: 116 + i * 6, y: 80))
-                            trace.addLine(to: CGPoint(x: 116 + i * 6, y: 92))
-                            trace.addLine(to: CGPoint(x: 148 + i * 6, y: 124))
-                            trace.addLine(to: CGPoint(x: 148 + i * 6, y: 161))
-                            cc.stroke(trace, with: .color(.white.opacity(0.09)), lineWidth: 1.5)
-                        }
-                    }
-                }
-            }.blur(radius: c.frost * c.frost * 8).opacity(opaque ? 0 : c.detail * 0.8)
-            VStack(spacing: 0) {
-                c.top.opacity(c.density).overlay {
-                    // Keep header labels legible over high-luminance plastic.
-                    if c.id == "Bondi" {
-                        Color.black.opacity(0.39)
-                    } else if ["Lime", "Atomic Purple", "Tangerine"].contains(c.id) {
-                        Color.black.opacity(0.12)
-                    }
-                }.frame(height: header)
-                c.bay.opacity(c.opacity)
-            }
-            LinearGradient(
-                colors: [.white.opacity(0.085), .clear, .black.opacity(0.07)], startPoint: .topLeading,
-                endPoint: .bottomTrailing)
-        }.allowsHitTesting(false)
-    }
-}
-
 struct CandyKey: ButtonStyle {
     @Environment(\.candy) private var c
     @Environment(\.accessibilityReduceMotion) private var reduce
@@ -110,14 +25,14 @@ struct CandyKey: ButtonStyle {
         let darkKey = ink == Color.white
         let upper = main ? fill : c.keyA
         let lower = main ? fill : c.keyB
-        let seam = Color.black.opacity(main || darkKey ? 0.62 : 0.2)
+        let seam = c.highContrast ? c.ink : Color.black.opacity(main || darkKey ? 0.62 : 0.2)
         let drop: Double = main || darkKey ? 0.60 : 0.20
         let highlight = Color.white.opacity(main || darkKey ? 0.18 : 0.75)
         let low = Color.black.opacity(main || darkKey ? 0.45 : 0.12)
         // Candyglass key lighting stays on the cap, independent of the text and SVG.
         return configuration.label
-            .font(.space(13, enabled && (main || latched) ? .semibold : .regular))
-            .padding(.horizontal, padded ? 13 : 0).frame(minHeight: padded ? 32 : 0)
+            .orbitFont(13, enabled && (main || latched) ? .bold : .regular)
+            .padding(.horizontal, padded ? 13 : 0).frame(minHeight: padded ? (compact ? 28 : 36) : 0)
             .foregroundStyle(main ? ink : (darkKey ? Color(0xf2f2ef) : Color(0x151517)))
             .background {
                 ZStack {
@@ -126,7 +41,8 @@ struct CandyKey: ButtonStyle {
                     }
                     shape.fill(
                         EllipticalGradient(
-                            colors: [upper, lower], center: .top, startRadiusFraction: 0, endRadiusFraction: 1.3))
+                            colors: [upper, lower], center: .top, startRadiusFraction: 0, endRadiusFraction: 1.3
+                        ))
                     if main {
                         shape.fill(
                             EllipticalGradient(
@@ -135,8 +51,9 @@ struct CandyKey: ButtonStyle {
                                 endRadiusFraction: 1.3))
                     }
                     if pressed {
-                        shape.stroke(.black.opacity(0.28), lineWidth: 3).blur(radius: 1.5).offset(y: 2).clipShape(
-                            shape)
+                        shape.stroke(.black.opacity(0.28), lineWidth: 3).blur(radius: 1.5).offset(y: 2)
+                            .clipShape(
+                                shape)
                         shape.strokeBorder(highlight, lineWidth: 1)
                     } else {
                         shape.stroke(highlight, lineWidth: 3.6).offset(y: 1.2).blur(radius: 2.6).mask(
@@ -162,7 +79,7 @@ struct LED: View {
     var light = Color.white
     var width: CGFloat = 22
     var body: some View {
-        Capsule().fill(on ? light : Color.black.opacity(0.82)).frame(width: width, height: 4)
+        Capsule().fill(on ? light : Color.black.opacity(0.82)).frame(width: width, height: 4.5)
             .shadow(color: on ? light.opacity(0.96) : .white.opacity(0.28), radius: on ? 4 : 0.6, y: on ? 0 : 1)
             .background {
                 if on {
@@ -180,7 +97,7 @@ struct ThemeSelector: View {
     var body: some View {
         VStack(spacing: 14) {
             HStack {
-                Text("Candyglass").font(.space(18, .bold))
+                Text("Candyglass").orbitFont(18, .bold)
                 Spacer()
                 Text(c.id).foregroundStyle(c.dim)
             }
@@ -203,12 +120,12 @@ struct ThemeSelector: View {
                                 .overlay(
                                     RoundedRectangle(cornerRadius: 14).inset(by: -3).stroke(
                                         c.ink, lineWidth: selected ? 2 : 0))
-                            Text(theme.id).font(.space(13, selected ? .bold : .regular)).foregroundStyle(
+                            Text(theme.id).orbitFont(13, selected ? .bold : .regular).foregroundStyle(
                                 selected ? c.ink : c.dim)
                         }
                     }.buttonStyle(Tactile()).lift().accessibilityAddTraits(selected ? .isSelected : [])
                 }
             }
-        }.padding(14).background(c.sheet, in: RoundedRectangle(cornerRadius: 14))
+        }.padding(14).candyCard(c)
     }
 }

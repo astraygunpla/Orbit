@@ -2,9 +2,6 @@ import SwiftUI
 
 @MainActor
 final class ScrollLink: NSObject, ObservableObject {
-    #if PREVIEW
-        static weak var sample: ScrollLink?
-    #endif
     weak var scroll: NSScrollView?
     @Published var metrics = FaderMetrics()
     private var queued = false
@@ -39,9 +36,6 @@ final class ScrollLink: NSObject, ObservableObject {
             let value = FaderMetrics(
                 extent: doc.bounds.height, page: scroll.contentView.bounds.height,
                 offset: doc.isFlipped ? rect.minY : doc.bounds.maxY - rect.maxY)
-            #if PREVIEW
-                if value.visible && scroll.window?.isVisible == true { Self.sample = self }
-            #endif
             if value != self.metrics { self.metrics = value }
         }
     }
@@ -100,7 +94,7 @@ private struct FaderTouch: NSViewRepresentable {
             let y = convert(e.locationInWindow, from: nil).y
             let m = link.metrics
             if y < m.position || y > m.position + m.length {
-                link.move(m.offset + (y < m.position ? -m.page : m.page))
+                link.move(m.pageTarget(forward: y > m.position))
                 return
             }
             drag = (y, m.offset)
